@@ -8,7 +8,7 @@
 
 <p align="center">
   <img alt="npm" src="https://img.shields.io/npm/v/@drag0nm/pare-dsh?style=flat-square&color=3a3a3a&labelColor=1b1b1b">
-  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.2.1--rc.2-3a3a3a?style=flat-square&labelColor=1b1b1b">
+  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.2.2--rc.5-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="Pare core" src="https://img.shields.io/badge/Pare%20core-0.4.0-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3a3a3a?style=flat-square&labelColor=1b1b1b">
@@ -97,8 +97,8 @@ Pour les machines hors ligne, placez le même fichier (SHA-256 identique) dans `
 ## Prérequis
 
 - Windows.
-- DeepSeek Harness `0.2.1-rc.2` (Cordis `4.0.5`). Harness est encore une préversion pour développeurs et ses interfaces peuvent changer de façon incompatible ; Pare-DSH épingle la version de la dépendance peer sur l'interface d'outils avec laquelle il a été vérifié, il faut donc retester avant toute mise à niveau.
-- Node.js 22.19 ou plus récent (exigence de DSH lui-même).
+- DeepSeek Harness `0.2.2-rc.5` (Cordis `4.1.0`). Harness est encore une préversion pour développeurs et ses interfaces peuvent changer de façon incompatible ; Pare-DSH épingle la version de la dépendance peer sur l'interface d'outils avec laquelle il a été vérifié, il faut donc retester avant toute mise à niveau.
+- Node.js `24.9.0` ou plus récent (exigence de DSH lui-même).
 - Un accès à GitHub au premier démarrage, pour télécharger le cœur épinglé.
 
 ## Compiler depuis les sources
@@ -109,7 +109,7 @@ pnpm check
 dsh plugin --profile web add .
 ```
 
-Vérifié de bout en bout dans DSH 0.2.1-rc.2, y compris le refus, l'autorisation, l'annulation et la purge, ainsi que l'installation depuis npm.
+Vérifié de bout en bout dans DSH 0.2.2-rc.5, y compris le refus, l'autorisation, l'annulation et la purge, ainsi que l'installation depuis npm. L'approbation dépend toujours de l'autorisation `allowed-once` unique de l'hôte, inchangée dans 0.2.2-rc.5.
 
 ## Licence
 

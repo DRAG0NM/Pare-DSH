@@ -1,6 +1,6 @@
 # Pare-DSH 开发计划
 
-> 阶段 0 已核实官方 DSH 工具插件接口；插件 v0.2.0 已改用常驻 `pare serve`（协议 `pare.serve/1`），实现只读调查和带审批的写工具（阶段 1、4）。固定核心分发（插件 v0.3.0，下载加 SHA-256 校验）已实现，仅差 Pare v0.4.0 的发布；真实 DSH 端到端验证已完成。
+> 阶段 0 已核实官方 DSH 工具插件接口；插件 v0.2.0 已改用常驻 `pare serve`（协议 `pare.serve/1`），实现只读调查和带审批的写工具（阶段 1、4）。固定核心分发（插件 v0.3.0，下载加 SHA-256 校验）已实现，仅差 Pare v0.4.0 的发布；真实 DSH 端到端验证已完成。当前适配目标为 DSH `0.2.2-rc.5`（Cordis `4.1.0`，插件 v0.3.2），见阶段 6。
 
 ## 阶段 0：宿主和接口核验（已完成）
 
@@ -47,3 +47,11 @@
 - 选定插件包格式、支持的 DSH 版本、核心兼容矩阵和许可证。
 - 发布工具 schema、校验和来源清单；不自动上报扫描内容。
 - 验收：干净环境安装、版本升级/降级、离线读取现有报告均经过验证。
+
+## 阶段 6：适配 DSH 0.2.2-rc.5（插件 v0.3.2，已完成）
+
+- 当前适配目标：Harness `0.2.2-rc.5`、Cordis `4.1.0`、Node.js `>=24.9.0`。`engines.dsh` 固定为 `>=0.2.2-rc.5 <0.2.3-0`，避免尚未适配、且需要更新 Node 的 `0.2.3-alpha.*` 被 `includePrerelease` 误判为兼容。前面各阶段中 0.2.1-rc.2 / Cordis 4.0.5 的记录是历史事实，保留不改。
+- `package.json` 补全 `exports`（`./locale/*.json`、`./icon`、`./package.json`）与 `files`（`locale`、`icon.svg`），并声明 `dsh.bundle.platforms: ["win32"]`；`pareCore` 仍固定核心 0.4.0。
+- 新增 `locale/en.json`、`locale/zh.json`（`meta.title`、`meta.description`）与 `icon.svg`。DSH `readPluginMeta` 据此返回本地化标题、描述和 SVG data URL 图标；不建 `zh-CN.json`，因为读取器按文件名小写后的语言 id 选择，界面用 `zh`。
+- 修复子进程泄漏：Cordis 4.x 没有公开的 `'dispose'` 事件，改为 `ctx.effect(() => () => core.close())`；只提供 `on` 的轻量桩仍回退到 `ctx.on('dispose')`。真实 Cordis 4.1.0 冒烟确认作用域卸载后 `pare serve` 子进程退出；旧写法在同一条冒烟里会残留进程。
+- 门禁：`pnpm check` 16 个用例全通过（含新增的 effect dispose 与无 effect 回退用例）；隔离 `DSH_HOME` 下 `dsh plugin --profile verify add`、`--dump-config`、`--dump-config-schema` 均通过。

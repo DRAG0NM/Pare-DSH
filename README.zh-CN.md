@@ -8,7 +8,7 @@
 
 <p align="center">
   <img alt="npm" src="https://img.shields.io/npm/v/@drag0nm/pare-dsh?style=flat-square&color=3a3a3a&labelColor=1b1b1b">
-  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.2.1--rc.2-3a3a3a?style=flat-square&labelColor=1b1b1b">
+  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.2.2--rc.5-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="Pare core" src="https://img.shields.io/badge/Pare%20core-0.4.0-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3a3a3a?style=flat-square&labelColor=1b1b1b">
@@ -97,8 +97,8 @@ dsh plugin --profile web add @drag0nm/pare-dsh
 ## 环境要求
 
 - Windows。
-- DeepSeek Harness `0.2.1-rc.2`（Cordis `4.0.5`）。Harness 目前仍是 developer preview，接口可能发生不兼容变化；Pare-DSH 把 peer 版本固定在验证过的工具接口上，升级前需先重新测试。
-- Node.js 22.19 或更新版本（DSH 自身的要求）。
+- DeepSeek Harness `0.2.2-rc.5`（Cordis `4.1.0`）。Harness 目前仍是 developer preview，接口可能发生不兼容变化；Pare-DSH 把 peer 版本固定在验证过的工具接口上，升级前需先重新测试。
+- Node.js `24.9.0` 或更新版本（DSH 自身的要求）。
 - 首次启动时需要能访问 GitHub，以下载固定版本的核心。
 
 ## 从源码构建
@@ -109,7 +109,7 @@ pnpm check
 dsh plugin --profile web add .
 ```
 
-已在 DSH 0.2.1-rc.2 中端到端验证，包括拒绝、允许、撤销和永久删除，以及从 npm 安装。
+已在 DSH 0.2.2-rc.5 中端到端验证，包括拒绝、允许、撤销和永久删除，以及从 npm 安装。审批仍依赖宿主的一次性 `allowed-once` 授权，该行为在 0.2.2-rc.5 中没有变化。
 
 ## 许可证
 

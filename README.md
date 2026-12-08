@@ -8,7 +8,7 @@
 
 <p align="center">
   <img alt="npm" src="https://img.shields.io/npm/v/@drag0nm/pare-dsh?style=flat-square&color=3a3a3a&labelColor=1b1b1b">
-  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.2.1--rc.2-3a3a3a?style=flat-square&labelColor=1b1b1b">
+  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.2.2--rc.5-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="Pare core" src="https://img.shields.io/badge/Pare%20core-0.4.0-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3a3a3a?style=flat-square&labelColor=1b1b1b">
@@ -97,8 +97,8 @@ For offline machines, place the same file (matching SHA-256) at `%LOCALAPPDATA%\
 ## Requirements
 
 - Windows.
-- DeepSeek Harness `0.2.1-rc.2` (Cordis `4.0.5`). Harness is still a developer preview and its interfaces may change incompatibly; Pare-DSH pins the peer version to the tool interface it was verified against, so re-test before upgrading.
-- Node.js 22.19 or newer (DSH's own requirement).
+- DeepSeek Harness `0.2.2-rc.5` (Cordis `4.1.0`). Harness is still a developer preview and its interfaces may change incompatibly; Pare-DSH pins the peer version to the tool interface it was verified against, so re-test before upgrading.
+- Node.js `24.9.0` or newer (DSH's own requirement).
 - Access to GitHub on first start, to download the pinned core.
 
 ## Build from source
@@ -109,7 +109,7 @@ pnpm check
 dsh plugin --profile web add .
 ```
 
-Verified end to end in DSH 0.2.1-rc.2, including reject, allow, undo and purge, and installing from npm.
+Verified end to end in DSH 0.2.2-rc.5, including reject, allow, undo and purge, and installing from npm. Approval still relies on the host's one-shot `allowed-once` grant, which is unchanged in 0.2.2-rc.5.
 
 ## License
 

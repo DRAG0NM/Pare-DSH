@@ -42,7 +42,11 @@ export function apply(ctx, config, deps = {}) {
     if (!corePath && !deps.core) throw new Error('Pare core is not available: set parePath or PARE_CORE_PATH to the absolute path of pare.exe')
     return core.request(method, params, { signal: exec.signal, timeoutMs })
   }
-  ctx.on?.('dispose', () => core.close())
+  // Cordis 4.x exposes no public 'dispose' event; an effect's disposer runs when the
+  // plugin's fiber unloads, so the `pare serve` child process stops with the plugin.
+  // Lightweight non-Cordis stubs that only provide `on` keep working through the fallback.
+  if (typeof ctx.effect === 'function') ctx.effect(() => () => core.close())
+  else ctx.on?.('dispose', () => core.close())
 
   // Every write call asks the user first. The prompt is built from what Pare stored,
   // never from the model's description, and an unknown id is denied outright.

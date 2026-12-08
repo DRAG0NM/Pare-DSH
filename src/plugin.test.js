@@ -5,11 +5,16 @@ import { GATED, apply, name } from './plugin.js'
 
 function host(core) {
   const registered = new Map()
+  const effects = []
+  const disposeListeners = []
   let gate
   const ctx = {
     tools: { register: (tool) => registered.set(tool.name, tool) },
+    // Cordis 4.x: effect bodies run at once and their disposers run on unload.
+    effect: (body) => effects.push(body()),
     on: (event, fn) => {
       if (event === 'tools/pre-execute') gate = fn
+      if (event === 'dispose') disposeListeners.push(fn)
     },
   }
   apply(ctx, { parePath: 'C:\\pare.exe', timeoutMs: 1000 }, {
@@ -21,7 +26,7 @@ function host(core) {
   })
   const exec = { signal: new AbortController().signal }
   const ask = (toolName, args) => gate({ name: toolName, arguments: args }, async () => ({ kind: 'allow' }))
-  return { registered, exec, ask }
+  return { registered, exec, ask, effects, disposeListeners }
 }
 
 const preview = {
@@ -90,4 +95,31 @@ test('without an override the pinned core is used and its version is enforced', 
 
   const right = setup({ ensureCore: () => 'C:\\core\\pare-0.4.0.exe', pinned, info: { version: '0.4.0', tools: [{ name: 'list_dir', description: 'd', parameters: {} }] } })
   assert.ok(right.has('pare_list_dir'))
+})
+
+test('the plugin scope disposing closes the core exactly once through ctx.effect', () => {
+  let closed = 0
+  const core = { request: async () => ({}), close: () => { closed += 1 } }
+  const { effects, disposeListeners } = host(core)
+
+  // Cordis 4.x has no public 'dispose' event, so the cleanup must be an effect.
+  assert.equal(effects.length, 1, 'one effect disposer is registered')
+  assert.equal(disposeListeners.length, 0, 'no dispose listener is registered when ctx.effect exists')
+  assert.equal(closed, 0, 'the core stays open while the plugin is loaded')
+
+  for (const dispose of effects) dispose()
+  assert.equal(closed, 1, 'scope dispose closes the core')
+})
+
+test('a stub without ctx.effect still closes the core through on(dispose)', () => {
+  let closed = 0
+  const disposeListeners = []
+  apply(
+    { tools: { register() {} }, on: (event, fn) => { if (event === 'dispose') disposeListeners.push(fn) } },
+    { parePath: 'C:\\pare.exe', timeoutMs: 1000 },
+    { core: { request: async () => ({}), close: () => { closed += 1 } }, info: { tools: [], templates: [] } },
+  )
+  assert.equal(disposeListeners.length, 1)
+  disposeListeners[0]()
+  assert.equal(closed, 1)
 })

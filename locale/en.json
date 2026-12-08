@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Pare Disk Cleanup",
+    "description": "Investigate what fills a Windows drive and clean it up reversibly, with the user approving every change."
+  }
+}

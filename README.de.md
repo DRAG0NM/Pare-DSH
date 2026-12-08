@@ -8,7 +8,7 @@
 
 <p align="center">
   <img alt="npm" src="https://img.shields.io/npm/v/@drag0nm/pare-dsh?style=flat-square&color=3a3a3a&labelColor=1b1b1b">
-  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.2.1--rc.2-3a3a3a?style=flat-square&labelColor=1b1b1b">
+  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.2.2--rc.5-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="Pare core" src="https://img.shields.io/badge/Pare%20core-0.4.0-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3a3a3a?style=flat-square&labelColor=1b1b1b">
@@ -97,8 +97,8 @@ Auf Rechnern ohne Netzverbindung legen Sie dieselbe Datei (mit übereinstimmende
 ## Voraussetzungen
 
 - Windows.
-- DeepSeek Harness `0.2.1-rc.2` (Cordis `4.0.5`). Harness ist noch eine Entwicklervorschau, und seine Schnittstellen können sich inkompatibel ändern; Pare-DSH legt die Peer-Version auf die Werkzeugschnittstelle fest, gegen die es geprüft wurde. Testen Sie daher vor einem Upgrade erneut.
-- Node.js 22.19 oder neuer (Anforderung von DSH selbst).
+- DeepSeek Harness `0.2.2-rc.5` (Cordis `4.1.0`). Harness ist noch eine Entwicklervorschau, und seine Schnittstellen können sich inkompatibel ändern; Pare-DSH legt die Peer-Version auf die Werkzeugschnittstelle fest, gegen die es geprüft wurde. Testen Sie daher vor einem Upgrade erneut.
+- Node.js `24.9.0` oder neuer (Anforderung von DSH selbst).
 - Beim ersten Start Zugriff auf GitHub, um den festgelegten Kern herunterzuladen.
 
 ## Aus dem Quellcode bauen
@@ -109,7 +109,7 @@ pnpm check
 dsh plugin --profile web add .
 ```
 
-In DSH 0.2.1-rc.2 durchgängig geprüft, einschließlich Ablehnen, Zulassen, Rückgängigmachen und endgültigem Löschen sowie der Installation aus npm.
+In DSH 0.2.2-rc.5 durchgängig geprüft, einschließlich Ablehnen, Zulassen, Rückgängigmachen und endgültigem Löschen sowie der Installation aus npm. Die Freigabe hängt weiterhin von der einmaligen `allowed-once`-Erlaubnis des Hosts ab, die in 0.2.2-rc.5 unverändert ist.
 
 ## Lizenz
 

@@ -143,4 +143,10 @@ MIT, siehe [LICENSE](LICENSE). Hinweise zu den Abhängigkeiten stehen in [THIRD_
 
 ## Weitere Projekte von DRAG0NM
 
-- [Pare](https://github.com/DRAG0NM/Pare) — eigenständiger KI-Datenträger-Ermittler für Windows als Desktop- und CLI-Version, der die Kern-Engine von Pare-DSH liefert.
+- [Bridge-DSH](https://github.com/DRAG0NM/Bridge-DSH) — Visuelles Delegations-Kontrollpanel und MCP-Brücke mit festgepinntem TLS-Zertifikat für DeepSeek Harness (Web und Desktop).
+- [Protean-DSH](https://github.com/DRAG0NM/Protean-DSH) — Schaltungsdesign als Daten: Schaltplan, Netlist und ERC-Engine in einem und damit ein nativer EDA-Workflow für DeepSeek-Harness-Agenten.
+- [Matlab-DSH](https://github.com/DRAG0NM/Matlab-DSH) — MATLAB / GNU Octave lokal aus DeepSeek Harness ausführen oder eine angemeldete MATLAB-Online-Sitzung steuern.
+- [astro-theme-interleaf](https://github.com/DRAG0NM/astro-theme-interleaf) — Mehrsprachiges Astro-Blogtheme für ruhiges Lesen, feine Typografie und eine zurückhaltende japanische Ästhetik.
+- [Pare](https://github.com/DRAG0NM/Pare) — Eigenständiger KI-Datenträger-Ermittler für Windows als Desktop- und CLI-Version, mit überprüfbaren Plänen und umkehrbarer Quarantäne.
+- [heartwork](https://github.com/DRAG0NM/heartwork) — Local-first-Gesundheitscanvas im Vergleich zur eigenen Baseline, mit einem evidenzgesteuerten KI-Coach.
+- [SiteMind](https://github.com/DRAG0NM/SiteMind) — Kognitiver Multi-Agent für Anlagen und Assets, der Handbücher, SOPs, Tarife und Arbeitsaufträge in nachvollziehbare Entscheidungen verwandelt.

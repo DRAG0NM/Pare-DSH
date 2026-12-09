@@ -143,4 +143,10 @@ MIT，见 [LICENSE](LICENSE)。依赖说明见 [THIRD_PARTY_NOTICES.md](THIRD_PA
 
 ## DRAG0NM 的更多项目
 
-- [Pare](https://github.com/DRAG0NM/Pare) —— 面向 Windows 的独立桌面版与 CLI AI 磁盘调查工具，也是 Pare-DSH 的底层核心引擎。
+- [Bridge-DSH](https://github.com/DRAG0NM/Bridge-DSH) —— 面向 DeepSeek Harness（Web 与桌面端）的可视化委派控制面板与 TLS 证书固定 MCP 桥接工具。
+- [Protean-DSH](https://github.com/DRAG0NM/Protean-DSH) —— 以数据定义电路设计：集原理图、网表与 ERC 检查引擎于一体，为 DeepSeek Harness 智能体提供原生 EDA 工作流。
+- [Matlab-DSH](https://github.com/DRAG0NM/Matlab-DSH) —— 在 DeepSeek Harness 中本地运行 MATLAB / GNU Octave，或控制已登录的 MATLAB Online 会话。
+- [astro-theme-interleaf](https://github.com/DRAG0NM/astro-theme-interleaf) —— 注重安静阅读体验、精致排版与克制日式美学的 Astro 多语言博客主题。
+- [Pare](https://github.com/DRAG0NM/Pare) —— 面向 Windows 的独立桌面版与 CLI AI 磁盘调查工具，提供可审查清理方案与可撤回隔离区。
+- [heartwork](https://github.com/DRAG0NM/heartwork) —— 基于个人基线对比的本地优先健康画布，内置经证据门控的 AI 教练。
+- [SiteMind](https://github.com/DRAG0NM/SiteMind) —— 面向设施资产的认知型多智能体，将手册、SOP、费率表与工单转化为可溯源的决策。

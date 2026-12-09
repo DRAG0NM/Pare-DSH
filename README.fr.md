@@ -143,4 +143,10 @@ MIT, voir [LICENSE](LICENSE). Les notes sur les dépendances se trouvent dans [T
 
 ## Autres projets de DRAG0NM
 
-- [Pare](https://github.com/DRAG0NM/Pare) — enquêteur disque IA autonome pour Windows, en version bureau et CLI, qui fournit le moteur central de Pare-DSH.
+- [Bridge-DSH](https://github.com/DRAG0NM/Bridge-DSH) — Panneau de contrôle de délégation visuel et pont MCP à certificat TLS épinglé pour DeepSeek Harness (Web et bureau).
+- [Protean-DSH](https://github.com/DRAG0NM/Protean-DSH) — La conception de circuits comme données : schéma, netlist et moteur ERC réunis pour offrir aux agents DeepSeek Harness un flux EDA natif.
+- [Matlab-DSH](https://github.com/DRAG0NM/Matlab-DSH) — Exécuter MATLAB / GNU Octave en local depuis DeepSeek Harness, ou piloter une session MATLAB Online déjà connectée.
+- [astro-theme-interleaf](https://github.com/DRAG0NM/astro-theme-interleaf) — Thème de blog Astro multilingue pensé pour une lecture calme, une typographie soignée et une esthétique japonaise discrète.
+- [Pare](https://github.com/DRAG0NM/Pare) — Enquêteur disque IA autonome pour Windows, en version bureau et CLI, avec des plans de nettoyage révisables et une quarantaine réversible.
+- [heartwork](https://github.com/DRAG0NM/heartwork) — Canevas de santé local-first mesuré à votre propre référence, avec un coach IA conditionné par les preuves.
+- [SiteMind](https://github.com/DRAG0NM/SiteMind) — Multi-agent cognitif pour les actifs immobiliers qui transforme manuels, procédures, tarifs et bons de travail en décisions traçables.

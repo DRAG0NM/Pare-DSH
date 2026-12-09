@@ -14,14 +14,22 @@
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3a3a3a?style=flat-square&labelColor=1b1b1b">
 </p>
 
-Pare-DSH 把 [Pare](https://github.com/DRAG0NM/Pare) 的 AI 磁盘调查带进 DeepSeek Harness（DSH）。DSH 里的智能体用 Pare 的只读工具调查这台电脑上的磁盘浪费，并准备好清理方案。扫描、调查和清理都由独立的 Pare 核心完成；插件只负责启动核心、注册工具和发起审批。
+# Pare-DSH
 
-在你于 DSH 自己的审批提示里批准之前，什么都不会改动；文件会被移入可撤回的隔离区，而不是直接删除。
+让终端智能体直接跑 shell 命令清理磁盘风险太高，而人工翻目录排查又太慢。Pare-DSH 将 [Pare](https://github.com/DRAG0NM/Pare) 的只读磁盘调查工具与可撤回的隔离区清理接入 DeepSeek Harness（DSH），任何改盘操作或敏感文件读取都必须先经过 DSH 的一次性人工审批。
 
 <p align="center">
   <img src="docs/images/zh-CN/demo.gif" alt="DSH 会话：扫描、调查、审批和清理报告" width="100%">
 </p>
 <p align="center"><sub>在真实的 DSH 会话中对演示文件夹录制。</sub></p>
+
+## 功能特性
+
+- **DSH 原生只读调查。** 启动常驻 `pare serve` 进程（通过 stdio 收发 `pare.serve/1` JSON），为智能体注册扫描、文件头/文本查看、已装软件、运行进程与系统诊断工具。
+- **一次性 `allowed-once` 审批闸门。** `pare_execute`、`pare_undo`、`pare_purge` 与 `pare_read_sensitive` 均触发 DSH 审批提示，拒绝、取消或超时一律失败关闭。
+- **防篡改清理方案。** 审批清单直接由插件本地缓存的清理方案生成，不采信模型传入的描述文本；清理 ID 30 分钟过期，且最多执行一次。
+- **默认可撤回隔离。** 文件先移入同盘隔离区，不直接永久删除，可通过 `pare_undo` 按批次恢复。
+- **固定核心与哈希校验。** 自动按用户下载并校验固定版本的 `pare-0.4.0` 核心（`pare-0.4.0-win-x64.exe`），每次启动进程前再次校验 SHA-256。
 
 ## 安装
 
@@ -29,7 +37,7 @@ Pare-DSH 把 [Pare](https://github.com/DRAG0NM/Pare) 的 AI 磁盘调查带进 D
 dsh plugin --profile web add @drag0nm/pare-dsh
 ```
 
-重启该 profile（例如 `dsh web`）即可。不需要任何配置。首次启动时，插件会下载固定版本的 Pare 核心并校验（见[固定版本的核心](#固定版本的核心)）。
+重启该 profile（例如 `dsh web`）即可。不需要任何配置。首次启动时，插件会下载固定版本的 Pare 核心并校验（见[配置与核心选项](#配置与核心选项)）。
 
 ## 细看
 
@@ -74,11 +82,26 @@ dsh plugin --profile web add @drag0nm/pare-dsh
 - 执行开始前先把预览标记为已使用。
 - `undo` 和 `purge` 只接受 Pare 隔离区内的清单。
 
-隐私：调查工具会把路径和文件名返回给模型（以及它的服务商）。敏感文件的内容每次读取都要经过你的批准。
+隐私：调查工具会把路径和文件名返回给模型（以及它的服务商）。敏感文件的内容每次读取都要经过你的批准。完整安全边界与漏洞报告方式见 [SECURITY.md](SECURITY.md)。
 
-## 固定版本的核心
+## 配置与核心选项
 
-`package.json` 的 `pareCore` 固定了本插件版本使用的核心：版本 0.4.0、下载地址（GitHub `DRAG0NM/Pare` 的 `v0.4.0` 发布资产 `pare-0.4.0-win-x64.exe`）和 SHA-256 `23a09ed98b24642e80c1ee83d8a7464e6fa0df2ac1a1d6e078cd5882672001fb`。
+| 配置项 / 环境变量 | 默认值 | 说明 |
+|---|---|---|
+| `parePath`（插件选项） | `process.env.PARE_CORE_PATH ?? ''` | 指定本地自建 `pare.exe` 的绝对路径（跳过哈希校验，仅检查协议名） |
+| `PARE_CORE_PATH`（环境变量） | `""` | 本地调试核心时用于覆盖 `parePath` |
+| `timeoutMs`（插件选项） | `600000` | 单次工具调用的超时毫秒数（默认 10 分钟） |
+
+本地开发调试自建核心（`go build -o pare.exe ./cmd/pare`）时：
+
+```powershell
+$env:PARE_CORE_PATH = "D:\path\to\pare.exe"
+dsh web
+```
+
+### 固定版本的核心
+
+`package.json` 的 `pareCore` 固定了本插件版本使用的核心：版本 `0.4.0`、下载地址（GitHub `DRAG0NM/Pare` 的 `v0.4.0` 发布资产 `pare-0.4.0-win-x64.exe`）和 SHA-256 `23a09ed98b24642e80c1ee83d8a7464e6fa0df2ac1a1d6e078cd5882672001fb`。
 
 未设置 `parePath` 和 `PARE_CORE_PATH` 时：
 
@@ -86,13 +109,9 @@ dsh plugin --profile web add @drag0nm/pare-dsh
 - 下载完成后校验 SHA-256，匹配才保留；不匹配的下载文件会被删除。
 - 之后每次启动，以及每次启动核心进程之前，都会再次校验哈希。文件被改动时插件拒绝运行（不会自动替换），错误信息会提示删除该文件以重新下载。
 - `hello` 返回的版本必须等于固定版本，否则插件拒绝使用，不注册任何调查工具。
-- 某些机器上 `AppData\Local` 启用了 EFS 加密，同目录内的重命名会被拒绝（EXDEV）；文件被杀毒软件短暂占用时也会拒绝。插件会重试几秒，仍不行就改为复制后删除临时文件，最终文件同样要通过哈希校验。
-
-开发时可以用 `parePath` 配置或环境变量 `PARE_CORE_PATH` 指向自己构建的 `pare.exe`（`go build -o pare.exe ./cmd/pare`）。此时不做哈希校验，只检查协议名。
+- 某些机器上 `AppData\Local` 启用了 EFS 加密，同目录内的重命名会被拒绝（`EXDEV`）；文件被杀毒软件短暂占用时也会拒绝。插件会重试几秒，仍不行就改为复制后删除临时文件，最终文件同样要通过哈希校验。
 
 离线环境可以把同一个文件（SHA-256 一致）放到 `%LOCALAPPDATA%\Pare\core\pare-0.4.0.exe`，或设置 `parePath`。
-
-`timeoutMs` 是单次调用的超时，默认 600000 毫秒。
 
 ## 环境要求
 
@@ -121,3 +140,7 @@ MIT，见 [LICENSE](LICENSE)。依赖说明见 [THIRD_PARTY_NOTICES.md](THIRD_PA
 - [Official first-plugin guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/index.md)
 - [Official tool authoring guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/tool.md)
 - [Official plugin packaging guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.md)
+
+## DRAG0NM 的更多项目
+
+- [Pare](https://github.com/DRAG0NM/Pare) —— 面向 Windows 的独立桌面版与 CLI AI 磁盘调查工具，也是 Pare-DSH 的底层核心引擎。

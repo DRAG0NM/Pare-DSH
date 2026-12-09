@@ -14,14 +14,22 @@
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3a3a3a?style=flat-square&labelColor=1b1b1b">
 </p>
 
-Pare-DSH intègre l'enquête disque par IA de [Pare](https://github.com/DRAG0NM/Pare) dans DeepSeek Harness (DSH). L'agent DSH examine le gaspillage d'espace disque de cette machine avec les outils en lecture seule de Pare, puis prépare un nettoyage. L'analyse, l'enquête et le nettoyage sont réalisés par le cœur Pare, un programme distinct ; le plugin se contente de le lancer, d'enregistrer les outils et de demander l'approbation.
+# Pare-DSH
 
-Rien ne change tant que vous n'avez pas approuvé dans l'invite d'approbation propre à DSH, et les fichiers sont déplacés vers une quarantaine réversible au lieu d'être supprimés.
+Laisser un agent de terminal exécuter des commandes shell arbitraires pour libérer de l'espace disque est trop risqué, et parcourir à la main des répertoires gonflés prend trop de temps. Pare-DSH intègre les outils d'enquête disque en lecture seule de [Pare](https://github.com/DRAG0NM/Pare) et son nettoyage par quarantaine réversible dans DeepSeek Harness (DSH), en exigeant votre approbation explicite à usage unique dans DSH avant tout déplacement de fichier ou lecture de contenu sensible.
 
 <p align="center">
   <img src="docs/images/en/demo.gif" alt="Une session DSH : analyse, enquête, approbation et rapport de nettoyage" width="100%">
 </p>
 <p align="center"><sub>Enregistré dans une vraie session DSH, sur un dossier de démonstration. L'interface de DSH n'existe qu'en anglais et en chinois : les captures montrent donc l'interface en anglais.</sub></p>
+
+## Fonctionnalités
+
+- **Enquête en lecture seule dans DSH.** Démarre un processus local `pare serve` (`pare.serve/1` via stdio) et expose les outils de Pare : analyse en lecture seule, inspection d'en-têtes et de texte de fichiers, programmes installés, processus et diagnostics système.
+- **Approbation `allowed-once` à usage unique.** `pare_execute`, `pare_undo`, `pare_purge` et `pare_read_sensitive` s'arrêtent tous à l'invite d'approbation de DSH et échouent en mode sécurisé en cas de refus, d'annulation ou d'expiration.
+- **Plans de nettoyage infalsifiables.** Les invites d'approbation sont générées à partir du plan enregistré par le plugin — jamais à partir de la description libre du modèle — et les identifiants de nettoyage expirent au bout de 30 minutes et ne s'exécutent qu'une fois.
+- **Quarantaine réversible.** Les fichiers nettoyés vont dans une quarantaine sur le même volume au lieu d'être supprimés définitivement, et peuvent être restaurés lot par lot via `pare_undo`.
+- **Vérification du cœur épinglé.** Télécharge et vérifie automatiquement par SHA-256 le cœur `pare-0.4.0` épinglé (`pare-0.4.0-win-x64.exe`) pour chaque utilisateur, en revérifiant le hachage avant chaque lancement.
 
 ## Installation
 
@@ -29,7 +37,7 @@ Rien ne change tant que vous n'avez pas approuvé dans l'invite d'approbation pr
 dsh plugin --profile web add @drag0nm/pare-dsh
 ```
 
-Redémarrez le profil (par exemple `dsh web`). Aucune configuration n'est nécessaire. Au premier démarrage, le plugin télécharge le cœur Pare épinglé et le vérifie (voir [Le cœur épinglé](#le-cœur-épinglé)).
+Redémarrez le profil (par exemple `dsh web`). Aucune configuration n'est nécessaire. Au premier démarrage, le plugin télécharge le cœur Pare épinglé et le vérifie (voir [Configuration](#configuration)).
 
 ## En détail
 
@@ -74,9 +82,24 @@ Le cœur applique ses propres vérifications, indépendamment de l'hôte :
 - L'aperçu est marqué comme utilisé avant le début de l'exécution.
 - `undo` et `purge` n'acceptent que des manifestes situés dans la quarantaine de Pare.
 
-Confidentialité : les outils d'enquête renvoient chemins et noms de fichiers au modèle (et à son fournisseur). Le contenu des fichiers sensibles exige votre approbation à chaque lecture.
+Confidentialité : les outils d'enquête renvoient chemins et noms de fichiers au modèle (et à son fournisseur). Le contenu des fichiers sensibles exige votre approbation à chaque lecture. Voir [SECURITY.md](SECURITY.md) pour la politique de sécurité complète et le processus de signalement des vulnérabilités.
 
-## Le cœur épinglé
+## Configuration
+
+| Option / variable d'environnement | Valeur par défaut | Rôle |
+|---|---|---|
+| `parePath` (option du plugin) | `process.env.PARE_CORE_PATH ?? ''` | Chemin d'un binaire `pare.exe` personnalisé (ignore la vérification du hachage ; contrôle uniquement le protocole) |
+| `PARE_CORE_PATH` (variable d'environnement) | `""` | Variable de repli pour `parePath` pendant le développement local du cœur |
+| `timeoutMs` (option du plugin) | `600000` | Délai d'expiration par appel, en millisecondes (10 minutes) |
+
+Pour développer avec un cœur compilé localement (`go build -o pare.exe ./cmd/pare`) :
+
+```powershell
+$env:PARE_CORE_PATH = "D:\path\to\pare.exe"
+dsh web
+```
+
+### Le cœur épinglé
 
 L'entrée `pareCore` de `package.json` épingle le cœur utilisé par cette version du plugin : la version 0.4.0, l'URL de téléchargement (l'élément `pare-0.4.0-win-x64.exe` de la version `v0.4.0` de `DRAG0NM/Pare` sur GitHub) et son SHA-256, `23a09ed98b24642e80c1ee83d8a7464e6fa0df2ac1a1d6e078cd5882672001fb`.
 
@@ -88,11 +111,7 @@ Quand ni `parePath` ni `PARE_CORE_PATH` ne sont définis :
 - La version renvoyée par `hello` doit être égale à la version épinglée ; sinon le plugin la refuse et n'enregistre aucun outil d'enquête.
 - Sur certaines machines, `AppData\Local` est chiffré par EFS et un renommage dans le même dossier est rejeté (EXDEV), ou bien un antivirus retient brièvement le fichier. Le plugin réessaie pendant quelques secondes, puis se rabat sur une copie suivie de la suppression du fichier temporaire ; le fichier final doit passer la même vérification de hachage.
 
-En développement, faites pointer `parePath` (option du plugin) ou la variable d'environnement `PARE_CORE_PATH` vers votre propre `pare.exe` (`go build -o pare.exe ./cmd/pare`). Aucune vérification de hachage n'est alors faite ; seul le nom du protocole est contrôlé.
-
 Pour les machines hors ligne, placez le même fichier (SHA-256 identique) dans `%LOCALAPPDATA%\Pare\core\pare-0.4.0.exe`, ou définissez `parePath`.
-
-`timeoutMs` est le délai d'expiration par appel, 600000 ms par défaut.
 
 ## Prérequis
 
@@ -121,3 +140,7 @@ MIT, voir [LICENSE](LICENSE). Les notes sur les dépendances se trouvent dans [T
 - [Official first-plugin guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/index.md)
 - [Official tool authoring guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/tool.md)
 - [Official plugin packaging guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.md)
+
+## Autres projets de DRAG0NM
+
+- [Pare](https://github.com/DRAG0NM/Pare) — enquêteur disque IA autonome pour Windows, en version bureau et CLI, qui fournit le moteur central de Pare-DSH.

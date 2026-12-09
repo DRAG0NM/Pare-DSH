@@ -4,7 +4,7 @@
   "description": "Pare disk investigation and reversible cleanup tools for DeepSeek Harness",
   "license": "MIT",
   "author": "DRAG0NM",
-  "homepage": "https://github.com/DRAG0NM/Pare-DSH#readme",
+  "homepage": "https://www.npmjs.com/package/@drag0nm/pare-dsh",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/DRAG0NM/Pare-DSH.git"
@@ -13,6 +13,8 @@
     "url": "https://github.com/DRAG0NM/Pare-DSH/issues"
   },
   "keywords": [
+    "ai-agent",
+    "deepseek",
     "deepseek-harness",
     "dsh",
     "dsh-plugin",

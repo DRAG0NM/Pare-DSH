@@ -14,14 +14,22 @@
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3a3a3a?style=flat-square&labelColor=1b1b1b">
 </p>
 
-Pare-DSH bringt die KI-Datenträgeruntersuchung von [Pare](https://github.com/DRAG0NM/Pare) in DeepSeek Harness (DSH). Der DSH-Agent untersucht mit den schreibgeschützten Werkzeugen von Pare, wo auf diesem Rechner Speicherplatz verschwendet wird, und bereitet eine Bereinigung vor. Scannen, Untersuchen und Bereinigen übernimmt der separate Pare-Kern; das Plugin startet nur den Kern, registriert die Werkzeuge und fordert die Freigabe an.
+# Pare-DSH
 
-Nichts ändert sich, bevor Sie in der eigenen Freigabeabfrage von DSH zugestimmt haben, und Dateien werden nicht gelöscht, sondern in eine umkehrbare Quarantäne verschoben.
+Ein Terminal-Agent, der beliebige Shell-Befehle ausführt, um Speicherplatz freizugeben, ist zu riskant; aufgeblähte Verzeichnisse von Hand zu durchsuchen, dauert zu lange. Pare-DSH bindet die schreibgeschützten Datenträger-Untersuchungswerkzeuge von [Pare](https://github.com/DRAG0NM/Pare) und die umkehrbare Quarantäne-Bereinigung in DeepSeek Harness (DSH) ein und verlangt vor jedem Dateiverschieben oder Lesen sensibler Inhalte Ihre ausdrückliche einmalige Freigabe in DSH.
 
 <p align="center">
   <img src="docs/images/en/demo.gif" alt="Eine DSH-Sitzung: Scan, Untersuchung, Freigabe und Bereinigungsbericht" width="100%">
 </p>
 <p align="center"><sub>Aufgenommen in einer echten DSH-Sitzung mit einem Demo-Ordner. Die Oberfläche von DSH gibt es nur auf Englisch und Chinesisch, daher zeigen die Screenshots die englische Oberfläche.</sub></p>
+
+## Funktionen
+
+- **Schreibgeschützte Untersuchung in DSH.** Startet einen lokalen `pare serve`-Prozess (`pare.serve/1` über stdio) und stellt Pares schreibgeschützte Scan-, Dateikopf-/Text-, Installationsprogramm-, Prozess- und Systemdiagnosewerkzeuge bereit.
+- **Einmalige `allowed-once`-Freigabe.** `pare_execute`, `pare_undo`, `pare_purge` und `pare_read_sensitive` halten alle an DSHs Freigabeabfrage an und schlagen bei Ablehnung, Abbruch oder Zeitüberschreitung sicher fehl.
+- **Manipulationssichere Bereinigungspläne.** Die Freigabeabfragen werden aus dem vom Plugin gespeicherten Plan erzeugt — nie aus der Freitextbeschreibung des Modells — und Bereinigungs-IDs laufen nach 30 Minuten ab und werden höchstens einmal ausgeführt.
+- **Umkehrbare Quarantäne.** Bereinigte Dateien werden in eine Quarantäne auf demselben Volume verschoben statt endgültig gelöscht und lassen sich über `pare_undo` stapelweise wiederherstellen.
+- **Prüfung des festgelegten Kerns.** Lädt den festgelegten `pare-0.4.0`-Kern (`pare-0.4.0-win-x64.exe`) pro Benutzer automatisch herunter, verifiziert ihn per SHA-256 und prüft den Hash vor jedem Start erneut.
 
 ## Installation
 
@@ -29,7 +37,7 @@ Nichts ändert sich, bevor Sie in der eigenen Freigabeabfrage von DSH zugestimmt
 dsh plugin --profile web add @drag0nm/pare-dsh
 ```
 
-Starten Sie das Profil neu (zum Beispiel `dsh web`). Es ist keine Konfiguration nötig. Beim ersten Start lädt das Plugin den festgelegten Pare-Kern herunter und prüft ihn (siehe [Der festgelegte Kern](#der-festgelegte-kern)).
+Starten Sie das Profil neu (zum Beispiel `dsh web`). Es ist keine Konfiguration nötig. Beim ersten Start lädt das Plugin den festgelegten Pare-Kern herunter und prüft ihn (siehe [Konfiguration](#konfiguration)).
 
 ## Genauer hingesehen
 
@@ -74,9 +82,24 @@ Der Kern führt unabhängig vom Host eigene Prüfungen durch:
 - Die Vorschau wird als verwendet markiert, bevor die Ausführung beginnt.
 - `undo` und `purge` akzeptieren nur Manifeste innerhalb der Pare-Quarantäne.
 
-Datenschutz: Die Untersuchungswerkzeuge geben Pfade und Dateinamen an das Modell (und dessen Anbieter) zurück. Der Inhalt sensibler Dateien erfordert bei jedem Lesen Ihre Freigabe.
+Datenschutz: Die Untersuchungswerkzeuge geben Pfade und Dateinamen an das Modell (und dessen Anbieter) zurück. Der Inhalt sensibler Dateien erfordert bei jedem Lesen Ihre Freigabe. Siehe [SECURITY.md](SECURITY.md) für die vollständige Sicherheitsrichtlinie und den Prozess zur Meldung von Schwachstellen.
 
-## Der festgelegte Kern
+## Konfiguration
+
+| Option / Umgebungsvariable | Standard | Zweck |
+|---|---|---|
+| `parePath` (Plugin-Option) | `process.env.PARE_CORE_PATH ?? ''` | Pfad zu einer eigenen `pare.exe`-Binärdatei (überspringt die Hash-Prüfung; prüft nur das Protokoll) |
+| `PARE_CORE_PATH` (Umgebungsvariable) | `""` | Umgebungs-Fallback für `parePath` bei der lokalen Kernentwicklung |
+| `timeoutMs` (Plugin-Option) | `600000` | Zeitlimit pro Aufruf in Millisekunden (10 Minuten) |
+
+Für die Entwicklung gegen einen lokal gebauten Kern (`go build -o pare.exe ./cmd/pare`):
+
+```powershell
+$env:PARE_CORE_PATH = "D:\path\to\pare.exe"
+dsh web
+```
+
+### Der festgelegte Kern
 
 Der Eintrag `pareCore` in `package.json` legt den Kern für diese Plugin-Version fest: Version 0.4.0, die Download-URL (das Asset `pare-0.4.0-win-x64.exe` des Releases `v0.4.0` von `DRAG0NM/Pare`) und dessen SHA-256, `23a09ed98b24642e80c1ee83d8a7464e6fa0df2ac1a1d6e078cd5882672001fb`.
 
@@ -88,11 +111,7 @@ Wenn weder `parePath` noch `PARE_CORE_PATH` gesetzt ist:
 - Die von `hello` gemeldete Version muss der festgelegten Version entsprechen; andernfalls lehnt das Plugin den Kern ab und registriert keine Untersuchungswerkzeuge.
 - Auf manchen Rechnern ist `AppData\Local` per EFS verschlüsselt, und ein Umbenennen innerhalb des Verzeichnisses wird abgelehnt (EXDEV), oder ein Virenscanner hält die Datei kurz fest. Das Plugin versucht es einige Sekunden lang erneut und weicht dann auf Kopieren und Löschen der temporären Datei aus; die endgültige Datei muss dieselbe Hash-Prüfung bestehen.
 
-Zur Entwicklung können Sie `parePath` (Plugin-Option) oder die Umgebungsvariable `PARE_CORE_PATH` auf eine selbst gebaute `pare.exe` zeigen lassen (`go build -o pare.exe ./cmd/pare`). Dann findet keine Hash-Prüfung statt; es wird nur der Protokollname geprüft.
-
 Auf Rechnern ohne Netzverbindung legen Sie dieselbe Datei (mit übereinstimmendem SHA-256) unter `%LOCALAPPDATA%\Pare\core\pare-0.4.0.exe` ab oder setzen `parePath`.
-
-`timeoutMs` ist das Zeitlimit pro Aufruf, standardmäßig 600000 ms.
 
 ## Voraussetzungen
 
@@ -121,3 +140,7 @@ MIT, siehe [LICENSE](LICENSE). Hinweise zu den Abhängigkeiten stehen in [THIRD_
 - [Official first-plugin guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/index.md)
 - [Official tool authoring guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/tool.md)
 - [Official plugin packaging guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.md)
+
+## Weitere Projekte von DRAG0NM
+
+- [Pare](https://github.com/DRAG0NM/Pare) — eigenständiger KI-Datenträger-Ermittler für Windows als Desktop- und CLI-Version, der die Kern-Engine von Pare-DSH liefert.

@@ -14,14 +14,22 @@
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3a3a3a?style=flat-square&labelColor=1b1b1b">
 </p>
 
-Pare-DSH は、[Pare](https://github.com/DRAG0NM/Pare) の AI ディスク調査を DeepSeek Harness（DSH）に取り込むプラグインです。DSH のエージェントが Pare の読み取り専用ツールでこの PC のディスクの無駄を調べ、クリーンアップを準備します。スキャン、調査、クリーンアップはすべて別プロセスの Pare コアが行い、プラグインはコアの起動、ツールの登録、承認の要求だけを担当します。
+# Pare-DSH
 
-DSH 自身の承認プロンプトで承認するまで、何も変更されません。ファイルは削除されず、元に戻せる隔離領域へ移動されます。
+ターミナルのエージェントに任意のシェルコマンドを実行させてディスクを空けるのはリスクが高く、肥大化したディレクトリを手作業でたどるのは時間がかかりすぎます。Pare-DSH は、[Pare](https://github.com/DRAG0NM/Pare) の読み取り専用ディスク調査ツールと元に戻せる隔離クリーンアップを DeepSeek Harness（DSH）に統合し、ファイルの移動や機密コンテンツの読み取りの前に、DSH での明示的な 1 回限りの承認を必須にします。
 
 <p align="center">
   <img src="docs/images/en/demo.gif" alt="DSH のセッション：スキャン、調査、承認、クリーンアップのレポート" width="100%">
 </p>
 <p align="center"><sub>デモ用フォルダーを使い、実際の DSH セッションで録画しました。DSH のインターフェースは英語と中国語のみのため、画像は英語のインターフェースです。</sub></p>
+
+## 機能
+
+- **DSH 内蔵の読み取り専用調査。** ローカルの `pare serve` プロセス（stdio 経由の `pare.serve/1`）を起動し、Pare の読み取り専用スキャン、ファイルヘッダー/テキスト検査、インストール済みプログラム、プロセス、システム診断のツールを公開します。
+- **1 回限りの `allowed-once` 承認。** `pare_execute`、`pare_undo`、`pare_purge`、`pare_read_sensitive` はすべて DSH の承認プロンプトで停止し、拒否、キャンセル、タイムアウトの場合はフェイルクローズします。
+- **改ざんに強いクリーンアップ計画。** 承認プロンプトはプラグインが保存した計画から生成され、モデルの自由記述からは作られません。クリーンアップ ID は 30 分で期限切れになり、最大 1 回だけ実行できます。
+- **元に戻せる隔離。** クリーンアップしたファイルは完全削除ではなく同じボリューム内の隔離領域へ移動し、`pare_undo` でバッチ単位に復元できます。
+- **固定コアの検証。** 固定バージョンの `pare-0.4.0` コア（`pare-0.4.0-win-x64.exe`）をユーザーごとに自動ダウンロードして SHA-256 を検証し、起動のたびにハッシュを再確認します。
 
 ## インストール
 
@@ -29,7 +37,7 @@ DSH 自身の承認プロンプトで承認するまで、何も変更されま�
 dsh plugin --profile web add @drag0nm/pare-dsh
 ```
 
-プロファイルを再起動します（例：`dsh web`）。設定は不要です。初回起動時に、プラグインが固定バージョンの Pare コアをダウンロードして検証します（[固定されたコア](#固定されたコア)を参照）。
+プロファイルを再起動します（例：`dsh web`）。設定は不要です。初回起動時に、プラグインが固定バージョンの Pare コアをダウンロードして検証します（[設定](#設定)を参照）。
 
 ## 画面で見る
 
@@ -74,9 +82,24 @@ dsh plugin --profile web add @drag0nm/pare-dsh
 - 実行を始める前に、プレビューを使用済みとして記録します。
 - `undo` と `purge` は、Pare の隔離領域内のマニフェストだけを受け付けます。
 
-プライバシー：調査ツールは、パスとファイル名をモデル（およびそのプロバイダー）に返します。機密ファイルの内容は、読み取りのたびに承認が必要です。
+プライバシー：調査ツールは、パスとファイル名をモデル（およびそのプロバイダー）に返します。機密ファイルの内容は、読み取りのたびに承認が必要です。完全なセキュリティポリシーと脆弱性報告の手順は [SECURITY.md](SECURITY.md) を参照してください。
 
-## 固定されたコア
+## 設定
+
+| 設定項目 / 環境変数 | 既定値 | 説明 |
+|---|---|---|
+| `parePath`（プラグインオプション） | `process.env.PARE_CORE_PATH ?? ''` | 独自の `pare.exe` バイナリのパスを指定（ハッシュ検証を省略し、プロトコル名のみ確認） |
+| `PARE_CORE_PATH`（環境変数） | `""` | ローカルでコアを開発するときの `parePath` の環境変数フォールバック |
+| `timeoutMs`（プラグインオプション） | `600000` | 1 回の呼び出しのタイムアウト（ミリ秒、10 分） |
+
+ローカルでビルドしたコア（`go build -o pare.exe ./cmd/pare`）を使って開発する場合：
+
+```powershell
+$env:PARE_CORE_PATH = "D:\path\to\pare.exe"
+dsh web
+```
+
+### 固定されたコア
 
 `package.json` の `pareCore` が、このプラグインのバージョンで使うコアを固定しています。バージョン 0.4.0、ダウンロード URL（GitHub `DRAG0NM/Pare` のリリース `v0.4.0` のアセット `pare-0.4.0-win-x64.exe`）、および SHA-256 `23a09ed98b24642e80c1ee83d8a7464e6fa0df2ac1a1d6e078cd5882672001fb` です。
 
@@ -88,11 +111,7 @@ dsh plugin --profile web add @drag0nm/pare-dsh
 - `hello` が返すバージョンは固定バージョンと一致する必要があります。一致しない場合、プラグインはそのコアを拒否し、調査ツールを一切登録しません。
 - 環境によっては `AppData\Local` が EFS で暗号化されていて、同一ディレクトリ内のリネームが拒否されたり（EXDEV）、ウイルス対策ソフトがファイルを一時的に占有したりします。プラグインは数秒間リトライし、それでもだめなら一時ファイルをコピーして削除する方法に切り替えます。最終的なファイルも同じハッシュ検証に通る必要があります。
 
-開発時は、`parePath` 設定または環境変数 `PARE_CORE_PATH` で自分でビルドした `pare.exe`（`go build -o pare.exe ./cmd/pare`）を指定できます。この場合ハッシュ検証は行わず、プロトコル名だけを確認します。
-
 オフライン環境では、同じファイル（SHA-256 が一致するもの）を `%LOCALAPPDATA%\Pare\core\pare-0.4.0.exe` に置くか、`parePath` を設定してください。
-
-`timeoutMs` は 1 回の呼び出しのタイムアウトで、既定値は 600000 ミリ秒です。
 
 ## 動作要件
 
@@ -121,3 +140,7 @@ MIT。[LICENSE](LICENSE) を参照してください。依存関係に関する�
 - [Official first-plugin guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/index.md)
 - [Official tool authoring guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/tool.md)
 - [Official plugin packaging guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.md)
+
+## DRAG0NM の他のプロジェクト
+
+- [Pare](https://github.com/DRAG0NM/Pare) —— Windows 向けの独立デスクトップ版と CLI を備えた AI ディスク調査ツールで、Pare-DSH のコアエンジンでもあります。

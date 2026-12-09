@@ -14,14 +14,22 @@
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3a3a3a?style=flat-square&labelColor=1b1b1b">
 </p>
 
-Pare-DSH 把 [Pare](https://github.com/DRAG0NM/Pare) 的 AI 磁碟調查帶進 DeepSeek Harness（DSH）。DSH 裡的代理程式使用 Pare 的唯讀工具調查這台電腦上的磁碟浪費，並準備好清理方案。掃描、調查與清理都由獨立的 Pare 核心完成；外掛只負責啟動核心、註冊工具與發起核准。
+# Pare-DSH
 
-在你於 DSH 自己的核准提示中同意之前，不會變更任何內容；檔案會被移入可復原的隔離區，而不是直接刪除。
+讓終端機代理程式直接執行任意 shell 指令清理磁碟風險太高，而人工翻找臃腫的目錄又太慢。Pare-DSH 將 [Pare](https://github.com/DRAG0NM/Pare) 的唯讀磁碟調查工具與可還原的隔離區清理接入 DeepSeek Harness（DSH）：任何檔案移動或敏感內容讀取，都必須先在你的 DSH 一次性核准提示中通過。
 
 <p align="center">
   <img src="docs/images/zh-CN/demo.gif" alt="DSH 工作階段：掃描、調查、核准與清理報告" width="100%">
 </p>
 <p align="center"><sub>於真實的 DSH 工作階段中，以示範資料夾錄製。DSH 的介面僅提供英文與中文（簡體），因此畫面顯示的是簡體中文介面。</sub></p>
+
+## 功能特性
+
+- **DSH 原生的唯讀調查。** 啟動常駐的 `pare serve` 程序（透過 stdio 收發 `pare.serve/1` JSON），為代理程式註冊 Pare 的唯讀掃描、檔案標頭/文字檢視、已安裝程式、執行中處理程序與系統診斷工具。
+- **一次性 `allowed-once` 核准閘門。** `pare_execute`、`pare_undo`、`pare_purge` 與 `pare_read_sensitive` 都會停在 DSH 的核准提示，拒絕、取消或逾時一律失敗關閉。
+- **防竄改的清理方案。** 核准提示由外掛儲存的方案產生，絕不採用模型自行撰寫的描述；清理 ID 於 30 分鐘後過期，且最多執行一次。
+- **可還原的隔離區。** 清理的檔案移入同磁碟區的隔離區，不會直接永久刪除，可透過 `pare_undo` 依批次還原。
+- **固定核心與雜湊驗證。** 依使用者自動下載並以 SHA-256 驗證固定版本的 `pare-0.4.0` 核心（`pare-0.4.0-win-x64.exe`），每次啟動前再次檢查雜湊。
 
 ## 安裝
 
@@ -29,7 +37,7 @@ Pare-DSH 把 [Pare](https://github.com/DRAG0NM/Pare) 的 AI 磁碟調查帶進 D
 dsh plugin --profile web add @drag0nm/pare-dsh
 ```
 
-重新啟動該 profile（例如 `dsh web`）即可。不需要任何設定。首次啟動時，外掛會下載固定版本的 Pare 核心並加以驗證（見[固定版本的核心](#固定版本的核心)）。
+重新啟動該 profile（例如 `dsh web`）即可。不需要任何設定。首次啟動時，外掛會下載固定版本的 Pare 核心並加以驗證（見[設定與核心選項](#設定與核心選項)）。
 
 ## 細看
 
@@ -74,9 +82,24 @@ dsh plugin --profile web add @drag0nm/pare-dsh
 - 執行開始前，先將預覽標記為已使用。
 - `undo` 與 `purge` 只接受 Pare 隔離區內的清單。
 
-隱私：調查工具會把路徑與檔案名稱回傳給模型（以及其服務供應商）。敏感檔案的內容每次讀取都必須經過你的核准。
+隱私：調查工具會把路徑與檔案名稱回傳給模型（以及其服務供應商）。敏感檔案的內容每次讀取都必須經過你的核准。完整安全邊界與漏洞回報方式見 [SECURITY.md](SECURITY.md)。
 
-## 固定版本的核心
+## 設定與核心選項
+
+| 設定項 / 環境變數 | 預設值 | 說明 |
+|---|---|---|
+| `parePath`（外掛選項） | `process.env.PARE_CORE_PATH ?? ''` | 指定自訂 `pare.exe` 二進位檔的路徑（略過雜湊驗證，只檢查協定） |
+| `PARE_CORE_PATH`（環境變數） | `""` | 在本機開發核心時作為 `parePath` 的環境變數後備值 |
+| `timeoutMs`（外掛選項） | `600000` | 單次呼叫的逾時毫秒數（10 分鐘） |
+
+在本機開發自建核心（`go build -o pare.exe ./cmd/pare`）時：
+
+```powershell
+$env:PARE_CORE_PATH = "D:\path\to\pare.exe"
+dsh web
+```
+
+### 固定版本的核心
 
 `package.json` 的 `pareCore` 固定了此外掛版本所使用的核心：版本 0.4.0、下載位址（GitHub `DRAG0NM/Pare` 的 `v0.4.0` 發行資產 `pare-0.4.0-win-x64.exe`）與 SHA-256 `23a09ed98b24642e80c1ee83d8a7464e6fa0df2ac1a1d6e078cd5882672001fb`。
 
@@ -88,11 +111,7 @@ dsh plugin --profile web add @drag0nm/pare-dsh
 - `hello` 回傳的版本必須等於固定版本，否則外掛拒絕使用，也不會註冊任何調查工具。
 - 在某些電腦上，`AppData\Local` 啟用了 EFS 加密，同一資料夾內的重新命名會被拒絕（EXDEV）；檔案被防毒軟體短暫佔用時也會被拒絕。外掛會重試數秒，仍不行就改為複製後刪除暫存檔，最終檔案同樣必須通過雜湊驗證。
 
-開發時可以用 `parePath` 設定或環境變數 `PARE_CORE_PATH` 指向自行建置的 `pare.exe`（`go build -o pare.exe ./cmd/pare`）。此時不進行雜湊驗證，只檢查協定名稱。
-
 離線環境可以將同一個檔案（SHA-256 一致）放到 `%LOCALAPPDATA%\Pare\core\pare-0.4.0.exe`，或設定 `parePath`。
-
-`timeoutMs` 是單次呼叫的逾時時間，預設為 600000 毫秒。
 
 ## 系統需求
 
@@ -121,3 +140,7 @@ MIT，見 [LICENSE](LICENSE)。相依套件說明見 [THIRD_PARTY_NOTICES.md](TH
 - [Official first-plugin guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/index.md)
 - [Official tool authoring guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/tool.md)
 - [Official plugin packaging guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.md)
+
+## DRAG0NM 的其他專案
+
+- [Pare](https://github.com/DRAG0NM/Pare) —— 面向 Windows 的獨立桌面版與 CLI AI 磁碟調查工具，也是 Pare-DSH 的底層核心引擎。

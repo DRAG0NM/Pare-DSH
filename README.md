@@ -14,14 +14,22 @@
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3a3a3a?style=flat-square&labelColor=1b1b1b">
 </p>
 
-Pare-DSH brings [Pare](https://github.com/DRAG0NM/Pare)'s AI disk investigation into DeepSeek Harness (DSH). The DSH agent investigates this machine's disk waste with Pare's read-only tools and prepares a cleanup. The scanning, investigation and cleanup are all done by the separate Pare core; the plugin only starts the core, registers the tools and asks for approval.
+# Pare-DSH
 
-Nothing changes until you approve it in DSH's own approval prompt, and files are moved into a reversible quarantine rather than deleted.
+Letting a terminal agent run arbitrary shell commands to clear disk space is too risky, while tracing bloated directories manually takes too long. Pare-DSH integrates [Pare](https://github.com/DRAG0NM/Pare)'s read-only disk investigation tools and reversible quarantine cleanup into DeepSeek Harness (DSH), requiring your explicit one-time approval in DSH before any file moves or sensitive content is read.
 
 <p align="center">
   <img src="docs/images/en/demo.gif" alt="A DSH session: scan, investigation, approval and cleanup report" width="100%">
 </p>
 <p align="center"><sub>Recorded in a real DSH session on a demo folder.</sub></p>
+
+## Features
+
+- **Read-only investigation inside DSH.** Starts a local `pare serve` process (`pare.serve/1` over stdio) and exposes Pare's read-only scan, file header/text inspection, installed program, process, and system diagnostic tools.
+- **One-shot `allowed-once` approval.** `pare_execute`, `pare_undo`, `pare_purge`, and `pare_read_sensitive` all pause at DSH's approval prompt and fail closed on rejection, cancellation, or timeout.
+- **Tamper-resistant cleanup plans.** Approval prompts are generated from the plan stored by the plugin — never from the model's free-text description — and cleanup IDs expire after 30 minutes and run at most once.
+- **Reversible quarantine.** Cleaned files move into a same-volume quarantine rather than being permanently deleted, and can be restored batch by batch via `pare_undo`.
+- **Pinned core verification.** Automatically downloads and SHA-256 verifies the pinned `pare-0.4.0` core (`pare-0.4.0-win-x64.exe`) per user, re-checking the hash before every launch.
 
 ## Install
 
@@ -29,7 +37,7 @@ Nothing changes until you approve it in DSH's own approval prompt, and files are
 dsh plugin --profile web add @drag0nm/pare-dsh
 ```
 
-Restart the profile (for example `dsh web`). No configuration is needed. On first start the plugin downloads the pinned Pare core and verifies it (see [The pinned core](#the-pinned-core)).
+Restart the profile (for example `dsh web`). No configuration is needed. On first start the plugin downloads the pinned Pare core and verifies it (see [Configuration](#configuration)).
 
 ## A closer look
 
@@ -74,11 +82,26 @@ The core enforces its own checks, independent of the host:
 - The preview is marked as used before execution starts.
 - `undo` and `purge` accept only manifests inside the Pare quarantine.
 
-Privacy: investigation tools return paths and file names to the model (and its provider). The contents of sensitive files require your approval on every read.
+Privacy: investigation tools return paths and file names to the model (and its provider). The contents of sensitive files require your approval on every read. See [SECURITY.md](SECURITY.md) for the full security policy and vulnerability reporting process.
 
-## The pinned core
+## Configuration
 
-The `pareCore` entry in `package.json` pins the core for this plugin version: version 0.4.0, the download URL (the `pare-0.4.0-win-x64.exe` asset of the `v0.4.0` release of `DRAG0NM/Pare`) and its SHA-256, `23a09ed98b24642e80c1ee83d8a7464e6fa0df2ac1a1d6e078cd5882672001fb`.
+| Option / Env Var | Default | Purpose |
+|---|---|---|
+| `parePath` (plugin option) | `process.env.PARE_CORE_PATH ?? ''` | Override path to a custom `pare.exe` binary (skips hash check; checks protocol only) |
+| `PARE_CORE_PATH` (env var) | `""` | Environment fallback for `parePath` during local core development |
+| `timeoutMs` (plugin option) | `600000` | Per-call request timeout in milliseconds (10 minutes) |
+
+For development against a locally built core (`go build -o pare.exe ./cmd/pare`):
+
+```powershell
+$env:PARE_CORE_PATH = "D:\path\to\pare.exe"
+dsh web
+```
+
+### Pinned core resolution
+
+The `pareCore` entry in `package.json` pins the core for this plugin version: version `0.4.0`, the download URL (the `pare-0.4.0-win-x64.exe` asset of the `v0.4.0` release of `DRAG0NM/Pare`) and its SHA-256, `23a09ed98b24642e80c1ee83d8a7464e6fa0df2ac1a1d6e078cd5882672001fb`.
 
 When neither `parePath` nor `PARE_CORE_PATH` is set:
 
@@ -86,13 +109,9 @@ When neither `parePath` nor `PARE_CORE_PATH` is set:
 - The SHA-256 is verified after the download. The file is kept only if it matches; a mismatching download is deleted.
 - The hash is verified again on every start and before every core process start. If the file has been modified, the plugin refuses to run (it never replaces it automatically) and the error says to delete the file so it is downloaded again.
 - The version reported by `hello` must equal the pinned version; otherwise the plugin refuses it and registers no investigation tools.
-- On some machines `AppData\Local` is EFS-encrypted and a rename within the directory is rejected (EXDEV), or an antivirus briefly holds the file. The plugin retries for a few seconds, then falls back to copying and deleting the temporary file; the final file must pass the same hash check.
-
-For development, point `parePath` (plugin option) or the `PARE_CORE_PATH` environment variable at your own `pare.exe` (`go build -o pare.exe ./cmd/pare`). No hash check is done then; only the protocol name is checked.
+- On some machines `AppData\Local` is EFS-encrypted and a rename within the directory is rejected (`EXDEV`), or an antivirus briefly holds the file. The plugin retries for a few seconds, then falls back to copying and deleting the temporary file; the final file must pass the same hash check.
 
 For offline machines, place the same file (matching SHA-256) at `%LOCALAPPDATA%\Pare\core\pare-0.4.0.exe`, or set `parePath`.
-
-`timeoutMs` is the per-call timeout, 600000 ms by default.
 
 ## Requirements
 
@@ -121,3 +140,7 @@ MIT, see [LICENSE](LICENSE). Dependency notes are in [THIRD_PARTY_NOTICES.md](TH
 - [Official first-plugin guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/index.md)
 - [Official tool authoring guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/tool.md)
 - [Official plugin packaging guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.md)
+
+## More by DRAG0NM
+
+- [Pare](https://github.com/DRAG0NM/Pare) — Standalone Windows desktop and CLI AI disk investigator that powers Pare-DSH's core engine.

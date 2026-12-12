@@ -123,3 +123,36 @@ test('a stub without ctx.effect still closes the core through on(dispose)', () =
   disposeListeners[0]()
   assert.equal(closed, 1)
 })
+
+test('a core exit drops prepared cleanups so stale ids never reach the approval prompt', async () => {
+  const resets = new Set()
+  const calls = []
+  const core = {
+    request: async (method) => {
+      calls.push(method)
+      if (method === 'prepare') return preview
+      return { quarantined: 0, quarantinedBytes: 0, skipped: [], actions: [], manifest: 'm' }
+    },
+    onReset: (fn) => {
+      resets.add(fn)
+      return () => resets.delete(fn)
+    },
+    close: () => {},
+  }
+  const { registered, exec, ask, effects } = host(core)
+
+  await registered.get('pare_prepare_cleanup').execute({ quarantine: ['C:\\cache'] }, exec)
+  assert.equal((await ask('pare_execute', { id: 'abc' })).kind, 'ask')
+
+  // The core process exits: with its memory gone, so is the prepared cleanup.
+  for (const notify of [...resets]) notify('exit code 1', 1)
+  const before = calls.length
+  assert.equal((await ask('pare_execute', { id: 'abc' })).kind, 'deny')
+  await assert.rejects(registered.get('pare_execute').execute({ id: 'abc' }, exec), /Unknown cleanup id/)
+  assert.equal(calls.length, before, 'a stale id is rejected without asking the core')
+
+  // Unloading the plugin detaches the listener it put on the core.
+  assert.equal(resets.size, 1)
+  for (const dispose of effects) dispose()
+  assert.equal(resets.size, 0)
+})

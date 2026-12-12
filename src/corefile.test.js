@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { PINNED, ensureCore } from './corefile.js'
+import { PINNED, download, ensureCore } from './corefile.js'
 
 const content = Buffer.from('fake pare core')
 const pinned = { version: '9.9.9', url: 'https://example.invalid/pare.exe', sha256: createHash('sha256').update(content).digest('hex') }
@@ -69,4 +69,45 @@ test('a refused rename falls back to copy-and-delete', async () => {
   moveIntoPlace(src, dest, busy)
   assert.equal(tries, 3)
   assert.ok(fs.existsSync(dest))
+})
+
+test('a download uses a unique temporary name and leaves only the core file', () => {
+  const dir = tempDir()
+  const seen = []
+  const fetch = (_url, dest) => {
+    seen.push(dest)
+    fs.writeFileSync(dest, content)
+  }
+  const file = ensureCore({ pinned, dir, fetch })
+  assert.equal(seen.length, 1)
+  assert.match(path.basename(seen[0]), /^pare-9\.9\.9\.exe\.\d+\.[0-9a-f-]{36}\.download$/)
+  assert.notEqual(seen[0], file)
+  assert.deepEqual(fs.readdirSync(dir), [path.basename(file)])
+})
+
+test('a failed download removes its temporary file and the next attempt uses a new name', () => {
+  const dir = tempDir()
+  const seen = []
+  const fetch = (_url, dest) => {
+    seen.push(dest)
+    fs.writeFileSync(dest, 'tampered')
+  }
+  assert.throws(() => ensureCore({ pinned, dir, fetch }), /refusing to run it/)
+  assert.throws(() => ensureCore({ pinned, dir, fetch }), /refusing to run it/)
+  assert.equal(seen.length, 2)
+  assert.notEqual(seen[0], seen[1])
+  assert.deepEqual(fs.readdirSync(dir), [], 'no partial file is left behind')
+})
+
+test('the PowerShell fallback runs the absolute system path', () => {
+  const calls = []
+  const run = (file, args) => {
+    calls.push([file, args])
+    if (calls.length === 1) throw Object.assign(new Error('curl failed'), { stderr: 'curl: (7) could not connect' })
+  }
+  download(pinned.url, path.join(os.tmpdir(), 'pare-dsh-ps.download'), run)
+  const root = process.env.SystemRoot ?? 'C:\\Windows'
+  assert.equal(calls[0][0], path.join(root, 'System32', 'curl.exe'))
+  assert.equal(calls[1][0], path.join(root, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'))
+  assert.match(calls[1][1].join(' '), /Invoke-WebRequest/)
 })

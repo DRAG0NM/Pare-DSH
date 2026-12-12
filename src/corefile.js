@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -31,9 +31,10 @@ export function download(url, dest, run = execFileSync) {
     run(curl, ['--fail', '--location', '--silent', '--show-error', '--max-time', '300', '--output', dest, url], options)
     return
   } catch (curlError) {
+    const powershell = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
     const quote = (s) => `'${String(s).replaceAll("'", "''")}'`
     try {
-      run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `$ProgressPreference='SilentlyContinue'; Invoke-WebRequest -UseBasicParsing -Uri ${quote(url)} -OutFile ${quote(dest)}`], options)
+      run(powershell, ['-NoProfile', '-NonInteractive', '-Command', `$ProgressPreference='SilentlyContinue'; Invoke-WebRequest -UseBasicParsing -Uri ${quote(url)} -OutFile ${quote(dest)}`], options)
     } catch (psError) {
       throw new Error(`could not download the Pare core from ${url}: ${String(curlError.stderr || curlError.message).trim()} / ${String(psError.stderr || psError.message).trim()}`)
     }
@@ -52,15 +53,21 @@ export function ensureCore({ pinned = PINNED, dir = CORE_DIR, fetch = download }
   const file = path.join(dir, `pare-${pinned.version}.exe`)
   if (!fs.existsSync(file)) {
     fs.mkdirSync(dir, { recursive: true })
-    const partial = `${file}.download`
-    fs.rmSync(partial, { force: true })
-    fetch(pinned.url, partial)
-    const got = fs.existsSync(partial) ? sha256File(partial) : 'nothing downloaded'
-    if (got !== pinned.sha256) {
+    // A unique name per attempt: two profiles preparing the same version must not
+    // download into each other's partial file, and every attempt removes its own.
+    const partial = `${file}.${process.pid}.${randomUUID()}.download`
+    try {
+      fetch(pinned.url, partial)
+      const got = fs.existsSync(partial) ? sha256File(partial) : 'nothing downloaded'
+      if (got !== pinned.sha256) {
+        throw new Error(`downloaded Pare core ${pinned.version} has SHA-256 ${got}, expected ${pinned.sha256}; refusing to run it`)
+      }
+      moveIntoPlace(partial, file)
+    } finally {
+      // Gone already after a successful move; still present after a failed or
+      // tampered download, which must not be left behind.
       fs.rmSync(partial, { force: true })
-      throw new Error(`downloaded Pare core ${pinned.version} has SHA-256 ${got}, expected ${pinned.sha256}; refusing to run it`)
     }
-    moveIntoPlace(partial, file)
   }
   verifyCore(file, pinned)
   return file

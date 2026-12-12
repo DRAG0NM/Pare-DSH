@@ -37,6 +37,10 @@ export function apply(ctx, config, deps = {}) {
   const verify = pinned ? () => (deps.verifyCore ?? verifyCore)(corePath, pinned) : undefined
   const core = deps.core ?? new PareCore(corePath, undefined, verify)
   const previews = new Map()
+  // The core keeps prepared cleanups in its own memory; when that process exits or is
+  // replaced, every id it handed out is dead. Dropping them here keeps a stale id from
+  // reaching the approval prompt and only then failing inside a fresh, unscanned core.
+  const stopPreviews = core.onReset?.(() => previews.clear())
   const call = (method, params, exec, timeoutMs = config.timeoutMs) => {
     if (setupError) throw new Error(`Pare core is not available: ${setupError}`)
     if (!corePath && !deps.core) throw new Error('Pare core is not available: set parePath or PARE_CORE_PATH to the absolute path of pare.exe')
@@ -45,8 +49,8 @@ export function apply(ctx, config, deps = {}) {
   // Cordis 4.x exposes no public 'dispose' event; an effect's disposer runs when the
   // plugin's fiber unloads, so the `pare serve` child process stops with the plugin.
   // Lightweight non-Cordis stubs that only provide `on` keep working through the fallback.
-  if (typeof ctx.effect === 'function') ctx.effect(() => () => core.close())
-  else ctx.on?.('dispose', () => core.close())
+  if (typeof ctx.effect === 'function') ctx.effect(() => () => { stopPreviews?.(); core.close() })
+  else ctx.on?.('dispose', () => { stopPreviews?.(); core.close() })
 
   // Every write call asks the user first. The prompt is built from what Pare stored,
   // never from the model's description, and an unknown id is denied outright.
@@ -170,7 +174,7 @@ export function apply(ctx, config, deps = {}) {
     timeoutMs: config.timeoutMs + 10000,
     async execute(args, exec) {
       const preview = previews.get(args.id)
-      if (!preview) throw new Error('Unknown cleanup id; prepare it again')
+      if (!preview) throw new Error('Unknown cleanup id; prepare it again. A restarted or rescanned Pare core discards every earlier cleanup.')
       previews.delete(args.id)
       return executeText(await call('execute', { id: preview.id, digest: preview.digest }, exec))
     },

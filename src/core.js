@@ -1,10 +1,12 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
+import { stripVTControlCharacters } from 'node:util'
 
 /** Protocol spoken by `pare serve`; a core reporting another schema is refused. */
 export const SCHEMA = 'pare.serve/1'
 
 const HELLO_TIMEOUT_MS = 15000
+const diagnosticText = (text) => stripVTControlCharacters(text).replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/\s+/g, ' ').trim()
 
 /**
  * Ask a core for its protocol, version and investigation tools with a one-shot
@@ -39,6 +41,7 @@ export class PareCore {
     this.verify = verify
     this.child = null
     this.lines = null
+    this.stderrTail = ''
     this.nextId = 1
     this.pending = new Map()
     // Bumped whenever the running core goes away (exit, spawn error, abort, close).
@@ -70,22 +73,28 @@ export class PareCore {
     this.verify?.()
     const child = this.spawn(this.corePath, ['serve'], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] })
     this.child = child
+    this.stderrTail = ''
     const lines = createInterface({ input: child.stdout })
     this.lines = lines
-    lines.on('line', (line) => this.receive(line))
-    child.stderr?.resume()
+    child.stderr?.setEncoding('utf8')
+    child.stderr?.on('data', (chunk) => {
+      if (this.child === child) this.stderrTail = (this.stderrTail + chunk).slice(-1024)
+    })
     const fail = (reason) => {
       if (this.child !== child) return
+      const stderr = diagnosticText(this.stderrTail)
       this.child = null
       this.lines?.close()
       this.lines = null
       for (const { reject, cleanup } of this.pending.values()) {
         cleanup()
-        reject(new Error(`Pare core stopped (${reason}); run pare_scan again`))
+        reject(new Error(`Pare core stopped (${reason}); run pare_scan again${stderr ? `; stderr: ${stderr}` : ''}`))
       }
       this.pending.clear()
       this.reset(reason)
+      if (child.exitCode === null) child.kill()
     }
+    lines.on('line', (line) => this.receive(line, fail))
     // A core that exits mid-write emits EPIPE on stdin; without a listener that is an
     // uncaught exception in the host, so it takes the same cleanup path as an exit.
     child.stdin?.on('error', (error) => fail(`stdin ${error.message}`))
@@ -93,12 +102,17 @@ export class PareCore {
     child.on('error', (error) => fail(error.message))
   }
 
-  receive(line) {
+  receive(line, fail) {
     if (!line.trim()) return
     let reply
     try {
       reply = JSON.parse(line)
     } catch {
+      fail?.(`invalid JSON stdout: ${diagnosticText(line.slice(0, 160))}`)
+      return
+    }
+    if (!reply || typeof reply !== 'object' || Array.isArray(reply)) {
+      fail?.(`invalid JSON stdout: ${diagnosticText(line.slice(0, 160))}`)
       return
     }
     const waiter = this.pending.get(reply.id)
@@ -138,8 +152,9 @@ export class PareCore {
         if (!this.pending.has(id)) return
         this.pending.delete(id)
         cleanup()
+        const stderr = diagnosticText(this.stderrTail)
         this.close()
-        reject(new Error(reason))
+        reject(new Error(`${reason}${stderr ? `; stderr: ${stderr}` : ''}`))
       }
       const onAbort = () => stop('cancelled')
       // Registered before the abort listener and the write, so stop() always finds
@@ -167,12 +182,13 @@ export class PareCore {
 
   close() {
     const child = this.child
+    const stderr = diagnosticText(this.stderrTail)
     this.child = null
     this.lines?.close()
     this.lines = null
     for (const { reject, cleanup } of this.pending.values()) {
       cleanup()
-      reject(new Error('Pare core stopped'))
+      reject(new Error(`Pare core stopped${stderr ? `; stderr: ${stderr}` : ''}`))
     }
     this.pending.clear()
     if (child && child.exitCode === null) child.kill()

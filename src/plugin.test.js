@@ -85,15 +85,15 @@ test('without an override the pinned core is used and its version is enforced', 
     apply({ tools: { register: (t) => registered.set(t.name, t) }, on() {} }, { parePath: '', timeoutMs: 1000 }, deps)
     return registered
   }
-  const failed = setup({ ensureCore: () => { throw new Error('downloaded Pare core 0.4.0 has SHA-256 x') } })
+  const failed = setup({ ensureCore: () => { throw new Error('downloaded Pare core 0.4.2 has SHA-256 x') } })
   await assert.rejects(failed.get('pare_scan').execute({ root: 'C:\\' }, exec), /not available: downloaded Pare core/)
 
-  const pinned = { version: '0.4.0', url: 'u', sha256: 'a'.repeat(64) }
-  const wrong = setup({ ensureCore: () => 'C:\\core\\pare-0.4.0.exe', pinned, info: { version: '0.3.0', tools: [{ name: 'list_dir', description: 'd', parameters: {} }] } })
-  await assert.rejects(wrong.get('pare_scan').execute({ root: 'C:\\' }, exec), /pinned to 0\.4\.0/)
+  const pinned = { version: '0.4.2', url: 'u', sha256: 'a'.repeat(64) }
+  const wrong = setup({ ensureCore: () => 'C:\\core\\pare-0.4.2.exe', pinned, info: { version: '0.3.0', tools: [{ name: 'list_dir', description: 'd', parameters: {} }] } })
+  await assert.rejects(wrong.get('pare_scan').execute({ root: 'C:\\' }, exec), /pinned to 0\.4\.2/)
   assert.equal(wrong.has('pare_list_dir'), false)
 
-  const right = setup({ ensureCore: () => 'C:\\core\\pare-0.4.0.exe', pinned, info: { version: '0.4.0', tools: [{ name: 'list_dir', description: 'd', parameters: {} }] } })
+  const right = setup({ ensureCore: () => 'C:\\core\\pare-0.4.2.exe', pinned, info: { version: '0.4.2', tools: [{ name: 'list_dir', description: 'd', parameters: {} }] } })
   assert.ok(right.has('pare_list_dir'))
 })
 
@@ -155,4 +155,86 @@ test('a core exit drops prepared cleanups so stale ids never reach the approval 
   assert.equal(resets.size, 1)
   for (const dispose of effects) dispose()
   assert.equal(resets.size, 0)
+})
+
+test('an already cancelled execution keeps the preview available for approval', async () => {
+  const calls = []
+  const core = { request: async (method) => {
+    calls.push(method)
+    return method === 'prepare' ? preview : { skipped: [], actions: [] }
+  } }
+  const { registered, exec, ask } = host(core)
+  await registered.get('pare_prepare_cleanup').execute({}, exec)
+  const controller = new AbortController()
+  controller.abort()
+
+  await assert.rejects(registered.get('pare_execute').execute({ id: preview.id }, { signal: controller.signal }), /cancelled/)
+  assert.deepEqual(calls, ['prepare'])
+  assert.equal((await ask('pare_execute', { id: preview.id })).kind, 'ask')
+  await registered.get('pare_execute').execute({ id: preview.id }, exec)
+  assert.deepEqual(calls, ['prepare', 'execute'])
+  assert.equal((await ask('pare_execute', { id: preview.id })).kind, 'deny')
+})
+
+test('approval denies and removes previews at the expiry boundary or with invalid expiry', async (t) => {
+  const now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  let prepared
+  const { registered, exec, ask } = host({ request: async () => prepared })
+  for (const expiresAt of [new Date(now).toISOString(), 'invalid-date']) {
+    prepared = { ...preview, expiresAt }
+    await registered.get('pare_prepare_cleanup').execute({}, exec)
+    assert.equal((await ask('pare_execute', { id: preview.id })).kind, 'deny')
+    await assert.rejects(registered.get('pare_execute').execute({ id: preview.id }, exec), /Unknown cleanup id/)
+  }
+})
+
+test('prepared cleanups retain 64 previews and remove expired entries before eviction', async (t) => {
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  let prepared
+  const { registered, exec, ask } = host({ request: async () => prepared })
+  const prepare = async (id, lifetime = 60000) => {
+    prepared = { ...preview, id, expiresAt: new Date(now + lifetime).toISOString() }
+    await registered.get('pare_prepare_cleanup').execute({}, exec)
+  }
+  await prepare('oldest-live')
+  await prepare('expires-soon', 1)
+  for (let i = 0; i < 62; i++) await prepare(`live-${i}`)
+  assert.equal((await ask('pare_execute', { id: 'oldest-live' })).kind, 'ask')
+
+  now += 1
+  await prepare('new')
+  assert.equal((await ask('pare_execute', { id: 'expires-soon' })).kind, 'deny')
+  assert.equal((await ask('pare_execute', { id: 'oldest-live' })).kind, 'ask')
+  await prepare('overflow')
+  assert.equal((await ask('pare_execute', { id: 'oldest-live' })).kind, 'deny')
+  for (const id of [...Array.from({ length: 62 }, (_, i) => `live-${i}`), 'new', 'overflow']) {
+    assert.equal((await ask('pare_execute', { id })).kind, 'ask', id)
+  }
+})
+
+test('undo tolerates missing or non-array items', async () => {
+  let result
+  const { registered, exec } = host({ request: async () => result })
+  for (result of [null, {}, { items: null }, { items: {} }, { items: 'invalid' }]) {
+    assert.match(await registered.get('pare_undo').execute({ manifest: 'm' }, exec), /Restored 0 items/)
+  }
+  result = { items: [{ state: 'restored' }, { state: 'conflict' }] }
+  assert.match(await registered.get('pare_undo').execute({ manifest: 'm' }, exec), /Restored 1 items; 1 not restored/)
+})
+
+test('purge reports negative changes and unavailable measurements honestly', async () => {
+  let freedBytes
+  const { registered, exec } = host({ request: async () => ({ purged: 2, freedBytes }) })
+  const purge = () => registered.get('pare_purge').execute({ manifest: 'm' }, exec)
+  freedBytes = -512
+  assert.match(await purge(), /changed by -512 bytes/)
+  for (freedBytes of [undefined, NaN, Infinity, '1024']) {
+    assert.match(await purge(), /measurement is unavailable/)
+  }
+  freedBytes = 0
+  assert.match(await purge(), /grew by 0 bytes/)
+  freedBytes = 1024
+  assert.match(await purge(), /grew by 1024 bytes/)
 })

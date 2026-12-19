@@ -8,8 +8,8 @@
 
 <p align="center">
   <img alt="npm" src="https://img.shields.io/npm/v/@drag0nm/pare-dsh?style=flat-square&color=3a3a3a&labelColor=1b1b1b">
-  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.2.2--rc.5-3a3a3a?style=flat-square&labelColor=1b1b1b">
-  <img alt="Pare core" src="https://img.shields.io/badge/Pare%20core-0.4.0-3a3a3a?style=flat-square&labelColor=1b1b1b">
+  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.3.0--rc.4-3a3a3a?style=flat-square&labelColor=1b1b1b">
+  <img alt="Pare core" src="https://img.shields.io/badge/Pare%20core-0.4.2-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3a3a3a?style=flat-square&labelColor=1b1b1b">
 </p>
@@ -29,7 +29,7 @@
 - **1 回限りの `allowed-once` 承認。** `pare_execute`、`pare_undo`、`pare_purge`、`pare_read_sensitive` はすべて DSH の承認プロンプトで停止し、拒否、キャンセル、タイムアウトの場合はフェイルクローズします。
 - **改ざんに強いクリーンアップ計画。** 承認プロンプトはプラグインが保存した計画から生成され、モデルの自由記述からは作られません。クリーンアップ ID は 30 分で期限切れになり、最大 1 回だけ実行できます。
 - **元に戻せる隔離。** クリーンアップしたファイルは完全削除ではなく同じボリューム内の隔離領域へ移動し、`pare_undo` でバッチ単位に復元できます。
-- **固定コアの検証。** 固定バージョンの `pare-0.4.0` コア（`pare-0.4.0-win-x64.exe`）をユーザーごとに自動ダウンロードして SHA-256 を検証し、起動のたびにハッシュを再確認します。
+- **固定コアの検証。** 固定バージョンの `pare-0.4.2` コア（`pare-0.4.2-win-x64.exe`）をユーザーごとに自動ダウンロードして SHA-256 を検証し、起動のたびにハッシュを再確認します。
 
 ## インストール
 
@@ -69,9 +69,9 @@ dsh plugin --profile web add @drag0nm/pare-dsh
 
 プラグインは DSH の `tools/pre-execute` を監視し、`pare_execute`、`pare_undo`、`pare_purge`、`pare_read_sensitive` に対して `{kind: 'ask'}` を返します。DSH は自身の承認サービスを通じてユーザーに確認します。通過できるのは一度限りの `allowed-once` だけです。拒否、キャンセル、または回答できる相手がいない場合、呼び出しは拒否されます（フェイルクローズ）。確認はすべてセッションの監査ログに記録されます。
 
-- `pare_execute` の承認プロンプトは、プラグインが保存した計画から作られ、正確なパスとテンプレートのコマンドを列挙します。モデルの説明文は使われません。
-- 未知のもの、期限切れのもの、再スキャン前のクリーンアップ ID は、確認なしで拒否されます。1 つのクリーンアップ ID は最大 1 回しか実行できません。
-- 実行中の呼び出しをキャンセルするとコアプロセスが停止します。次の呼び出しで新しいプロセスが起動するため、`pare_scan` をもう一度実行する必要があります。
+- `pare_execute` の承認プロンプトは、プラグインが保存した計画から作られ、正確なパス、管理者権限の要件、テンプレートのコマンドを列挙します。モデルの説明文は使われません。
+- 未知のもの、期限切れのもの（正確な期限境界を含む）、再スキャン前のクリーンアップ ID は、確認なしで拒否されます。1 つのクリーンアップ ID は最大 1 回しか実行できません。
+- 実行中の呼び出しをキャンセルするとコアプロセスが停止します。次の呼び出しで新しいプロセスが起動するため、`pare_scan` をもう一度実行する必要があります。コアの異常出力（不正な JSON）や stderr の概要は、黙ってタイムアウトを待つことなく、ただちにエラーとして報告されます。
 
 コア側にも、ホストに依存しない独自のチェックがあります。
 
@@ -101,23 +101,23 @@ dsh web
 
 ### 固定されたコア
 
-`package.json` の `pareCore` が、このプラグインのバージョンで使うコアを固定しています。バージョン 0.4.0、ダウンロード URL（GitHub `DRAG0NM/Pare` のリリース `v0.4.0` のアセット `pare-0.4.0-win-x64.exe`）、および SHA-256 `23a09ed98b24642e80c1ee83d8a7464e6fa0df2ac1a1d6e078cd5882672001fb` です。
+`package.json` の `pareCore` が、このプラグインのバージョンで使うコアを固定しています。バージョン 0.4.2、ダウンロード URL（GitHub `DRAG0NM/Pare` のリリース `v0.4.2` のアセット `pare-0.4.2-win-x64.exe`）、および SHA-256 `7405a7bdc41c72451c88afc1c336d28b65a5dcdabbdf669d54b8a0b3119df37d` です。
 
 `parePath` も `PARE_CORE_PATH` も設定されていない場合：
 
-- プラグインは `%LOCALAPPDATA%\Pare\core\pare-0.4.0.exe` を使います（ユーザーごとにプラグインのディレクトリ外へ保存されるため、プラグインの再インストールやアップグレードで失われません）。ファイルがなければ、固定 URL からダウンロードします。まず System32 の `curl.exe`（`HTTPS_PROXY` に従う）を使い、失敗した場合は PowerShell の `Invoke-WebRequest`（Windows のシステムプロキシを使用）を使います。
+- プラグインは `%LOCALAPPDATA%\Pare\core\pare-0.4.2.exe` を使います（ユーザーごとにプラグインのディレクトリ外へ保存されるため、プラグインの再インストールやアップグレードで失われません）。ファイルがなければ、固定 URL からダウンロードします。まず System32 の `curl.exe`（`HTTPS_PROXY` に従う）を使い、失敗した場合は PowerShell の `Invoke-WebRequest`（Windows のシステムプロキシを使用）を使います。
 - ダウンロード後に SHA-256 を検証し、一致した場合だけ保持します。一致しないダウンロードは削除されます。
 - 以降は、起動のたびに、またコアプロセスを起動する前に毎回、ハッシュを再検証します。ファイルが変更されている場合、プラグインは実行を拒否し（自動では置き換えません）、エラーメッセージでファイルを削除して再ダウンロードするよう案内します。
 - `hello` が返すバージョンは固定バージョンと一致する必要があります。一致しない場合、プラグインはそのコアを拒否し、調査ツールを一切登録しません。
-- 環境によっては `AppData\Local` が EFS で暗号化されていて、同一ディレクトリ内のリネームが拒否されたり（EXDEV）、ウイルス対策ソフトがファイルを一時的に占有したりします。プラグインは数秒間リトライし、それでもだめなら一時ファイルをコピーして削除する方法に切り替えます。最終的なファイルも同じハッシュ検証に通る必要があります。
+- 環境によっては `AppData\Local` が EFS で暗号化されていて、同一ディレクトリ内のリネームが拒否されたり（EXDEV）、ウイルス対策ソフトがファイルを一時的に占有したりします。プラグインは数秒間リトライし、それでもだめなら一時ファイルをコピーして削除する方法に切り替えます。最終的なファイルも同じハッシュ検証に通る必要があります。並行するプロセスが検証済みのファイルをすでに配置していた場合は、上書きせずにそのまま再利用します。
 
-オフライン環境では、同じファイル（SHA-256 が一致するもの）を `%LOCALAPPDATA%\Pare\core\pare-0.4.0.exe` に置くか、`parePath` を設定してください。
+オフライン環境では、同じファイル（SHA-256 が一致するもの）を `%LOCALAPPDATA%\Pare\core\pare-0.4.2.exe` に置くか、`parePath` を設定してください。
 
 ## 動作要件
 
 - Windows。
-- DeepSeek Harness `0.2.2-rc.5`（Cordis `4.1.0`）。Harness は現在も developer preview で、インターフェースが非互換に変わる可能性があります。Pare-DSH は peer バージョンを検証済みのツールインターフェースに固定しているため、アップグレード前に再テストしてください。
-- Node.js `24.9.0` 以降（DSH 自体の要件）。
+- DeepSeek Harness `0.3.0-rc.4`（Cordis `4.2.1`、Schemastery `3.20.1`）。Harness は現在も developer preview で、インターフェースが非互換に変わる可能性があります。Pare-DSH は peer バージョンを検証済みのツールインターフェースに固定しているため（`engines.dsh: ">=0.3.0-rc.4 <0.3.1-0"`）、アップグレード前に再テストしてください。DSH `0.2.2-rc.5` を引き続き使う場合は、`@drag0nm/pare-dsh@0.3.3` をインストールしてください。
+- Node.js `^24.22.3 || >=26.13.1`（DSH 自体の要件）。
 - 初回起動時に、固定バージョンのコアをダウンロードするため GitHub へアクセスできること。
 
 ## ソースからのビルド
@@ -128,7 +128,7 @@ pnpm check
 dsh plugin --profile web add .
 ```
 
-DSH 0.2.2-rc.5 で、拒否、許可、元に戻す、完全削除、および npm からのインストールを含め、エンドツーエンドで検証済みです。承認は引き続きホストの 1 回限りの `allowed-once` 許可に依存しており、0.2.2-rc.5 でも変わりません。
+DSH `0.3.0-rc.4`（`dsh-tools`、`dsh-user-approval`、`dsh-app-boot`、`cordis` `4.2.1`、`schemastery` `3.20.1`）のツールと承認の契約、および `pare-0.4.2-win-x64.exe` の `hello` 応答について検証済みです。インタラクティブな承認フロー（拒否、許可、元に戻す、完全削除）は、以前に DSH `0.2.2-rc.5`（`@drag0nm/pare-dsh@0.3.3`）で実測して通過しており、`0.3.0-rc.4` では引き続きホストの 1 回限りの `allowed-once` 承認の意味論を踏襲しています。
 
 ## ライセンス
 

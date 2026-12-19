@@ -1,6 +1,6 @@
 # Pare-DSH 开发计划
 
-> 阶段 0 已核实官方 DSH 工具插件接口；插件 v0.2.0 已改用常驻 `pare serve`（协议 `pare.serve/1`），实现只读调查和带审批的写工具（阶段 1、4）。固定核心分发（插件 v0.3.0，下载加 SHA-256 校验）已实现，Pare v0.4.0 已于 2026-10-25 发布（主仓最新已到 `v0.4.1`，插件 `v0.3.2` 仍固定校验 `v0.4.0` 核心二进制）；真实 DSH 端到端验证已完成。当前适配目标为 DSH `0.2.2-rc.5`（Cordis `4.1.0`，插件 v0.3.2），见阶段 6。
+> 阶段 0 已核实官方 DSH 工具插件接口；插件 v0.2.0 已改用常驻 `pare serve`（协议 `pare.serve/1`），实现只读调查和带审批的写工具（阶段 1、4）。当前适配目标为 DSH `0.3.0-rc.4`（Cordis `4.2.1`、Schemastery `3.20.1`、核心 `v0.4.2`、插件 `v0.4.0`），见阶段 7。
 
 ## 阶段 0：宿主和接口核验（已完成）
 
@@ -55,3 +55,16 @@
 - 新增 `locale/en.json`、`locale/zh.json`（`meta.title`、`meta.description`）与 `icon.svg`。DSH `readPluginMeta` 据此返回本地化标题、描述和 SVG data URL 图标；不建 `zh-CN.json`，因为读取器按文件名小写后的语言 id 选择，界面用 `zh`。
 - 修复子进程泄漏：Cordis 4.x 没有公开的 `'dispose'` 事件，改为 `ctx.effect(() => () => core.close())`；只提供 `on` 的轻量桩仍回退到 `ctx.on('dispose')`。真实 Cordis 4.1.0 冒烟确认作用域卸载后 `pare serve` 子进程退出；旧写法在同一条冒烟里会残留进程。
 - 门禁：`pnpm check` 16 个用例全通过（含新增的 effect dispose 与无 effect 回退用例）；隔离 `DSH_HOME` 下 `dsh plugin --profile verify add`、`--dump-config`、`--dump-config-schema` 均通过。
+
+## 阶段 7：适配 DSH 0.3.0-rc.4、升级核心 0.4.2 与生命周期加固（插件 v0.4.0）
+
+- 宿主适配：`engines.dsh` 升至 `>=0.3.0-rc.4 <0.3.1-0`，`engines.node` 对齐 DSH 要求 `^24.22.3 || >=26.13.1`，`peerDependencies` 升至 `@deepseek-ai/cordis ~4.2.1` 与 `@deepseek-ai/dsh-tools 0.3.0-rc.4`，`dependencies` 升至 `@deepseek-ai/schemastery ~3.20.1`，`devDependencies` 同步至 `0.3.0-rc.4` 并补齐新增 peer `@deepseek-ai/dsh-error`。
+- 核心升级：`pareCore` 固定到 `DRAG0NM/Pare` `v0.4.2`（`pare-0.4.2-win-x64.exe`，SHA-256 `7405a7bdc41c72451c88afc1c336d28b65a5dcdabbdf669d54b8a0b3119df37d`），实测 `hello` 返回 `pare.serve/1`、`version: "0.4.2"`（11 个工具、11 个模板）。
+- 元数据与 CI：`locale/zh.json` 补 `meta.detail: "README.zh-CN.md"`（兼容 `dsh-plugin-manager@0.3.0-rc.4` 长描述读取）；`.github/workflows/ci.yml` 的 `node-version` 改为 `'>=24.22.3 <25'`。
+- 加固项：
+  - `pare_execute` 在请求发送前若信号已取消或核心不可用，不再提前丢弃预览 ID；`pre-execute` 校验 `expiresAt <= Date.now()` 及非法时间戳，对齐核心 `v0.4.2`。
+  - 预览缓存上限由 20 对齐到核心的 64，写入前淘汰过期项。
+  - `PareCore` 记录有界 `stderr` 尾部并在收到坏 JSON stdout 行时立即失败关闭，不再静默等到超时。
+  - `corefile.moveIntoPlace` 并发目标已存在且哈希一致时直接复用，不覆盖合法文件。
+  - `format.js` 补拒绝项截断计数、管理员权限标记与 AI 提供理由标注；`pare_undo`/`pare_purge` 加返回形状与负值校验。
+- 后续可选（需改 Pare 核心或较大范围）：`serve.go` 单行最大长度限制与 `crypto/rand.Read` 错误检查、`purge` 空间测量状态字段、`corefile` 跨进程锁与下载进度、`isConcurrencySafe` 只读工具评估。

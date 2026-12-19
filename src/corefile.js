@@ -62,7 +62,7 @@ export function ensureCore({ pinned = PINNED, dir = CORE_DIR, fetch = download }
       if (got !== pinned.sha256) {
         throw new Error(`downloaded Pare core ${pinned.version} has SHA-256 ${got}, expected ${pinned.sha256}; refusing to run it`)
       }
-      moveIntoPlace(partial, file)
+      moveIntoPlace(partial, file, fs, pinned)
     } finally {
       // Gone already after a successful move; still present after a failed or
       // tampered download, which must not be left behind.
@@ -82,17 +82,32 @@ const MOVE_WAIT_MS = 250
  * scanner still holds a fresh .exe. EXDEV falls back to copy-and-delete; a lock is
  * retried for a few seconds before also falling back to a copy.
  */
-export function moveIntoPlace(src, dest, io = fs) {
+export function moveIntoPlace(src, dest, io = fs, pinned = PINNED) {
+  const reuseDestination = () => {
+    let matches
+    try {
+      matches = io.existsSync(dest) && createHash('sha256').update(io.readFileSync(dest)).digest('hex') === pinned.sha256
+    } catch {
+      // A briefly locked destination still takes the existing retry path.
+      return false
+    }
+    if (!matches) return false
+    io.rmSync(src, { force: true })
+    return true
+  }
   for (let attempt = 0; attempt < MOVE_ATTEMPTS; attempt++) {
+    if (reuseDestination()) return
     try {
       io.renameSync(src, dest)
       return
     } catch (error) {
+      if (['EEXIST', 'EPERM', 'EACCES', 'EBUSY'].includes(error.code) && reuseDestination()) return
       if (error.code === 'EXDEV') break
       if (!['EPERM', 'EBUSY', 'EACCES'].includes(error.code)) throw error
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, MOVE_WAIT_MS)
     }
   }
+  if (reuseDestination()) return
   io.copyFileSync(src, dest)
   io.rmSync(src, { force: true })
 }

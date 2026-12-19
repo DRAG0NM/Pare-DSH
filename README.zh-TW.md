@@ -8,8 +8,8 @@
 
 <p align="center">
   <img alt="npm" src="https://img.shields.io/npm/v/@drag0nm/pare-dsh?style=flat-square&color=3a3a3a&labelColor=1b1b1b">
-  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.2.2--rc.5-3a3a3a?style=flat-square&labelColor=1b1b1b">
-  <img alt="Pare core" src="https://img.shields.io/badge/Pare%20core-0.4.0-3a3a3a?style=flat-square&labelColor=1b1b1b">
+  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.3.0--rc.4-3a3a3a?style=flat-square&labelColor=1b1b1b">
+  <img alt="Pare core" src="https://img.shields.io/badge/Pare%20core-0.4.2-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3a3a3a?style=flat-square&labelColor=1b1b1b">
 </p>
@@ -29,7 +29,7 @@
 - **一次性 `allowed-once` 核准閘門。** `pare_execute`、`pare_undo`、`pare_purge` 與 `pare_read_sensitive` 都會停在 DSH 的核准提示，拒絕、取消或逾時一律失敗關閉。
 - **防竄改的清理方案。** 核准提示由外掛儲存的方案產生，絕不採用模型自行撰寫的描述；清理 ID 於 30 分鐘後過期，且最多執行一次。
 - **可還原的隔離區。** 清理的檔案移入同磁碟區的隔離區，不會直接永久刪除，可透過 `pare_undo` 依批次還原。
-- **固定核心與雜湊驗證。** 依使用者自動下載並以 SHA-256 驗證固定版本的 `pare-0.4.0` 核心（`pare-0.4.0-win-x64.exe`），每次啟動前再次檢查雜湊。
+- **固定核心與雜湊驗證。** 依使用者自動下載並以 SHA-256 驗證固定版本的 `pare-0.4.2` 核心（`pare-0.4.2-win-x64.exe`），每次啟動前再次檢查雜湊。
 
 ## 安裝
 
@@ -69,9 +69,9 @@ dsh plugin --profile web add @drag0nm/pare-dsh
 
 外掛會監聽 DSH 的 `tools/pre-execute`，對 `pare_execute`、`pare_undo`、`pare_purge` 與 `pare_read_sensitive` 回傳 `{kind: 'ask'}`。DSH 透過自己的核准服務詢問你：只有一次性的 `allowed-once` 才會放行；你拒絕、取消，或沒有可回答的一方時，呼叫一律被拒絕（失敗即關閉）。每次詢問都會記入工作階段稽核記錄。
 
-- `pare_execute` 的核准提示由外掛儲存的方案產生，列出確切的路徑與範本指令，並非取自模型的描述。
-- 未知、已過期，以及重新掃描之前的清理 id 會被直接拒絕，不會跳出詢問。一個清理 id 最多只能執行一次。
-- 取消正在執行的呼叫會停止核心程序；下一次呼叫會啟動新的程序，必須重新執行 `pare_scan`。
+- `pare_execute` 的核准提示由外掛儲存的方案產生，列出確切的路徑、系統管理員權限需求與範本指令，並非取自模型的描述。
+- 未知、已過期（包含精確的到期邊界），以及重新掃描之前的清理 id 會被直接拒絕，不會跳出詢問。一個清理 id 最多只能執行一次。
+- 取消正在執行的呼叫會停止核心程序；下一次呼叫會啟動新的程序，必須重新執行 `pare_scan`。核心的異常輸出（損壞的 JSON）或 stderr 摘要會立即作為錯誤拋出，不再靜默等到逾時。
 
 核心端另有獨立的檢查，不依賴宿主：
 
@@ -101,23 +101,23 @@ dsh web
 
 ### 固定版本的核心
 
-`package.json` 的 `pareCore` 固定了此外掛版本所使用的核心：版本 0.4.0、下載位址（GitHub `DRAG0NM/Pare` 的 `v0.4.0` 發行資產 `pare-0.4.0-win-x64.exe`）與 SHA-256 `23a09ed98b24642e80c1ee83d8a7464e6fa0df2ac1a1d6e078cd5882672001fb`。
+`package.json` 的 `pareCore` 固定了此外掛版本所使用的核心：版本 0.4.2、下載位址（GitHub `DRAG0NM/Pare` 的 `v0.4.2` 發行資產 `pare-0.4.2-win-x64.exe`）與 SHA-256 `7405a7bdc41c72451c88afc1c336d28b65a5dcdabbdf669d54b8a0b3119df37d`。
 
 未設定 `parePath` 與 `PARE_CORE_PATH` 時：
 
-- 外掛使用 `%LOCALAPPDATA%\Pare\core\pare-0.4.0.exe`（依使用者儲存在外掛資料夾之外，重新安裝或升級外掛不會遺失）。檔案不存在時，會依固定位址下載：先使用 System32 中的 `curl.exe`（遵循 `HTTPS_PROXY`），失敗後再使用 PowerShell 的 `Invoke-WebRequest`（使用 Windows 系統 Proxy）。
+- 外掛使用 `%LOCALAPPDATA%\Pare\core\pare-0.4.2.exe`（依使用者儲存在外掛資料夾之外，重新安裝或升級外掛不會遺失）。檔案不存在時，會依固定位址下載：先使用 System32 中的 `curl.exe`（遵循 `HTTPS_PROXY`），失敗後再使用 PowerShell 的 `Invoke-WebRequest`（使用 Windows 系統 Proxy）。
 - 下載完成後驗證 SHA-256，相符才保留；不相符的下載檔案會被刪除。
 - 之後每次啟動，以及每次啟動核心程序之前，都會再次驗證雜湊。檔案被修改時外掛拒絕執行（不會自動取代），錯誤訊息會提示刪除該檔案以重新下載。
 - `hello` 回傳的版本必須等於固定版本，否則外掛拒絕使用，也不會註冊任何調查工具。
-- 在某些電腦上，`AppData\Local` 啟用了 EFS 加密，同一資料夾內的重新命名會被拒絕（EXDEV）；檔案被防毒軟體短暫佔用時也會被拒絕。外掛會重試數秒，仍不行就改為複製後刪除暫存檔，最終檔案同樣必須通過雜湊驗證。
+- 在某些電腦上，`AppData\Local` 啟用了 EFS 加密，同一資料夾內的重新命名會被拒絕（EXDEV）；檔案被防毒軟體短暫佔用時也會被拒絕。外掛會重試數秒，仍不行就改為複製後刪除暫存檔，最終檔案同樣必須通過雜湊驗證。若並行程序已放置並通過驗證的檔案，外掛會直接沿用，不會覆寫。
 
-離線環境可以將同一個檔案（SHA-256 一致）放到 `%LOCALAPPDATA%\Pare\core\pare-0.4.0.exe`，或設定 `parePath`。
+離線環境可以將同一個檔案（SHA-256 一致）放到 `%LOCALAPPDATA%\Pare\core\pare-0.4.2.exe`，或設定 `parePath`。
 
 ## 系統需求
 
 - Windows。
-- DeepSeek Harness `0.2.2-rc.5`（Cordis `4.1.0`）。Harness 目前仍是 developer preview，介面可能出現不相容的變動；Pare-DSH 將 peer 版本固定在已驗證的工具介面上，升級前需先重新測試。
-- Node.js `24.9.0` 或更新版本（DSH 本身的需求）。
+- DeepSeek Harness `0.3.0-rc.4`（Cordis `4.2.1`、Schemastery `3.20.1`）。Harness 目前仍是 developer preview，介面可能出現不相容的變動；Pare-DSH 將 peer 版本固定在已驗證的工具介面上（`engines.dsh: ">=0.3.0-rc.4 <0.3.1-0"`），升級前需先重新測試。若仍使用 DSH `0.2.2-rc.5`，請安裝 `@drag0nm/pare-dsh@0.3.3`。
+- Node.js `^24.22.3 || >=26.13.1`（DSH 本身的需求）。
 - 首次啟動時需要能連線到 GitHub，以下載固定版本的核心。
 
 ## 從原始碼建置
@@ -128,7 +128,7 @@ pnpm check
 dsh plugin --profile web add .
 ```
 
-已在 DSH 0.2.2-rc.5 中完成端對端驗證，包括拒絕、允許、復原與永久刪除，以及從 npm 安裝。審批仍依賴宿主的一次性 `allowed-once` 授權，該行為在 0.2.2-rc.5 中沒有變動。
+已對照 DSH `0.3.0-rc.4`（`dsh-tools`、`dsh-user-approval`、`dsh-app-boot`、`cordis` `4.2.1`、`schemastery` `3.20.1`）的工具與核准契約及 `pare-0.4.2-win-x64.exe` 的 `hello` 回應完成驗證；端到端互動式核准流程（拒絕、允許、復原、永久刪除）此前已於 DSH `0.2.2-rc.5`（`@drag0nm/pare-dsh@0.3.3`）上實測通過，`0.3.0-rc.4` 繼續沿用宿主的一次性 `allowed-once` 授權語意。
 
 ## 授權
 

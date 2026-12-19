@@ -8,8 +8,8 @@
 
 <p align="center">
   <img alt="npm" src="https://img.shields.io/npm/v/@drag0nm/pare-dsh?style=flat-square&color=3a3a3a&labelColor=1b1b1b">
-  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.2.2--rc.5-3a3a3a?style=flat-square&labelColor=1b1b1b">
-  <img alt="Pare core" src="https://img.shields.io/badge/Pare%20core-0.4.0-3a3a3a?style=flat-square&labelColor=1b1b1b">
+  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.3.0--rc.4-3a3a3a?style=flat-square&labelColor=1b1b1b">
+  <img alt="Pare core" src="https://img.shields.io/badge/Pare%20core-0.4.2-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3a3a3a?style=flat-square&labelColor=1b1b1b">
 </p>
@@ -29,7 +29,7 @@ Ein Terminal-Agent, der beliebige Shell-Befehle ausführt, um Speicherplatz frei
 - **Einmalige `allowed-once`-Freigabe.** `pare_execute`, `pare_undo`, `pare_purge` und `pare_read_sensitive` halten alle an DSHs Freigabeabfrage an und schlagen bei Ablehnung, Abbruch oder Zeitüberschreitung sicher fehl.
 - **Manipulationssichere Bereinigungspläne.** Die Freigabeabfragen werden aus dem vom Plugin gespeicherten Plan erzeugt — nie aus der Freitextbeschreibung des Modells — und Bereinigungs-IDs laufen nach 30 Minuten ab und werden höchstens einmal ausgeführt.
 - **Umkehrbare Quarantäne.** Bereinigte Dateien werden in eine Quarantäne auf demselben Volume verschoben statt endgültig gelöscht und lassen sich über `pare_undo` stapelweise wiederherstellen.
-- **Prüfung des festgelegten Kerns.** Lädt den festgelegten `pare-0.4.0`-Kern (`pare-0.4.0-win-x64.exe`) pro Benutzer automatisch herunter, verifiziert ihn per SHA-256 und prüft den Hash vor jedem Start erneut.
+- **Prüfung des festgelegten Kerns.** Lädt den festgelegten `pare-0.4.2`-Kern (`pare-0.4.2-win-x64.exe`) pro Benutzer automatisch herunter, verifiziert ihn per SHA-256 und prüft den Hash vor jedem Start erneut.
 
 ## Installation
 
@@ -69,9 +69,9 @@ Das Plugin bietet keine rohen Shell-Befehle. Das in DSH eingebaute Bash-Werkzeug
 
 Das Plugin lauscht auf `tools/pre-execute` von DSH und antwortet für `pare_execute`, `pare_undo`, `pare_purge` und `pare_read_sensitive` mit `{kind: 'ask'}`. DSH fragt Sie über seinen eigenen Freigabedienst. Nur ein einmaliges `allowed-once` lässt den Aufruf durch; lehnen Sie ab, brechen Sie ab oder ist niemand zum Antworten da, wird der Aufruf verweigert (Fail-closed). Jede Abfrage wird im Audit-Protokoll der Sitzung festgehalten.
 
-- Die Freigabeabfrage für `pare_execute` wird aus dem vom Plugin gespeicherten Plan erzeugt und listet die genauen Pfade und Vorlagenbefehle auf. Sie stammt nicht aus der Beschreibung des Modells.
-- Unbekannte, abgelaufene und vor einem erneuten Scan erzeugte Bereinigungs-IDs werden ohne Nachfrage abgelehnt. Eine Bereinigungs-ID kann höchstens einmal ausgeführt werden.
-- Das Abbrechen eines laufenden Aufrufs beendet den Kernprozess; der nächste Aufruf startet einen neuen, und `pare_scan` muss erneut ausgeführt werden.
+- Die Freigabeabfrage für `pare_execute` wird aus dem vom Plugin gespeicherten Plan erzeugt und listet die genauen Pfade, Administratoranforderungen und Vorlagenbefehle auf. Sie stammt nicht aus der Beschreibung des Modells.
+- Unbekannte, abgelaufene (einschließlich der exakten Ablaufgrenze) und vor einem erneuten Scan erzeugte Bereinigungs-IDs werden ohne Nachfrage abgelehnt. Eine Bereinigungs-ID kann höchstens einmal ausgeführt werden.
+- Das Abbrechen eines laufenden Aufrufs beendet den Kernprozess; der nächste Aufruf startet einen neuen, und `pare_scan` muss erneut ausgeführt werden. Eine fehlerhafte Ausgabe des Kerns (ungültiges JSON) oder ein stderr-Auszug wird sofort als Fehler gemeldet, statt still auf das Zeitlimit zu warten.
 
 Der Kern führt unabhängig vom Host eigene Prüfungen durch:
 
@@ -101,23 +101,23 @@ dsh web
 
 ### Der festgelegte Kern
 
-Der Eintrag `pareCore` in `package.json` legt den Kern für diese Plugin-Version fest: Version 0.4.0, die Download-URL (das Asset `pare-0.4.0-win-x64.exe` des Releases `v0.4.0` von `DRAG0NM/Pare`) und dessen SHA-256, `23a09ed98b24642e80c1ee83d8a7464e6fa0df2ac1a1d6e078cd5882672001fb`.
+Der Eintrag `pareCore` in `package.json` legt den Kern für diese Plugin-Version fest: Version 0.4.2, die Download-URL (das Asset `pare-0.4.2-win-x64.exe` des Releases `v0.4.2` von `DRAG0NM/Pare`) und dessen SHA-256, `7405a7bdc41c72451c88afc1c336d28b65a5dcdabbdf669d54b8a0b3119df37d`.
 
 Wenn weder `parePath` noch `PARE_CORE_PATH` gesetzt ist:
 
-- Das Plugin verwendet `%LOCALAPPDATA%\Pare\core\pare-0.4.0.exe`, pro Benutzer außerhalb des Plugin-Verzeichnisses gespeichert, sodass eine Neuinstallation oder ein Upgrade des Plugins die Datei nicht verliert. Fehlt die Datei, wird sie von der festgelegten URL heruntergeladen: zuerst mit `curl.exe` aus System32 (das `HTTPS_PROXY` beachtet), bei einem Fehlschlag mit `Invoke-WebRequest` von PowerShell (das den Windows-Systemproxy verwendet).
+- Das Plugin verwendet `%LOCALAPPDATA%\Pare\core\pare-0.4.2.exe`, pro Benutzer außerhalb des Plugin-Verzeichnisses gespeichert, sodass eine Neuinstallation oder ein Upgrade des Plugins die Datei nicht verliert. Fehlt die Datei, wird sie von der festgelegten URL heruntergeladen: zuerst mit `curl.exe` aus System32 (das `HTTPS_PROXY` beachtet), bei einem Fehlschlag mit `Invoke-WebRequest` von PowerShell (das den Windows-Systemproxy verwendet).
 - Nach dem Download wird der SHA-256 geprüft. Die Datei bleibt nur erhalten, wenn er übereinstimmt; ein nicht übereinstimmender Download wird gelöscht.
 - Der Hash wird bei jedem Start und vor jedem Start des Kernprozesses erneut geprüft. Wurde die Datei verändert, verweigert das Plugin die Ausführung (es ersetzt sie nie automatisch), und die Fehlermeldung rät, die Datei zu löschen, damit sie neu heruntergeladen wird.
 - Die von `hello` gemeldete Version muss der festgelegten Version entsprechen; andernfalls lehnt das Plugin den Kern ab und registriert keine Untersuchungswerkzeuge.
-- Auf manchen Rechnern ist `AppData\Local` per EFS verschlüsselt, und ein Umbenennen innerhalb des Verzeichnisses wird abgelehnt (EXDEV), oder ein Virenscanner hält die Datei kurz fest. Das Plugin versucht es einige Sekunden lang erneut und weicht dann auf Kopieren und Löschen der temporären Datei aus; die endgültige Datei muss dieselbe Hash-Prüfung bestehen.
+- Auf manchen Rechnern ist `AppData\Local` per EFS verschlüsselt, und ein Umbenennen innerhalb des Verzeichnisses wird abgelehnt (EXDEV), oder ein Virenscanner hält die Datei kurz fest. Das Plugin versucht es einige Sekunden lang erneut und weicht dann auf Kopieren und Löschen der temporären Datei aus; die endgültige Datei muss dieselbe Hash-Prüfung bestehen. Falls ein paralleler Prozess bereits eine verifizierte Kopie abgelegt hat, verwendet das Plugin diese weiter, statt sie zu überschreiben.
 
-Auf Rechnern ohne Netzverbindung legen Sie dieselbe Datei (mit übereinstimmendem SHA-256) unter `%LOCALAPPDATA%\Pare\core\pare-0.4.0.exe` ab oder setzen `parePath`.
+Auf Rechnern ohne Netzverbindung legen Sie dieselbe Datei (mit übereinstimmendem SHA-256) unter `%LOCALAPPDATA%\Pare\core\pare-0.4.2.exe` ab oder setzen `parePath`.
 
 ## Voraussetzungen
 
 - Windows.
-- DeepSeek Harness `0.2.2-rc.5` (Cordis `4.1.0`). Harness ist noch eine Entwicklervorschau, und seine Schnittstellen können sich inkompatibel ändern; Pare-DSH legt die Peer-Version auf die Werkzeugschnittstelle fest, gegen die es geprüft wurde. Testen Sie daher vor einem Upgrade erneut.
-- Node.js `24.9.0` oder neuer (Anforderung von DSH selbst).
+- DeepSeek Harness `0.3.0-rc.4` (Cordis `4.2.1`, Schemastery `3.20.1`). Harness ist noch eine Entwicklervorschau, und seine Schnittstellen können sich inkompatibel ändern; Pare-DSH legt die Peer-Version auf die Werkzeugschnittstelle fest, gegen die es geprüft wurde (`engines.dsh: ">=0.3.0-rc.4 <0.3.1-0"`). Testen Sie daher vor einem Upgrade erneut. Für DSH `0.2.2-rc.5` verwenden Sie `@drag0nm/pare-dsh@0.3.3`.
+- Node.js `^24.22.3 || >=26.13.1` (Anforderung von DSH selbst).
 - Beim ersten Start Zugriff auf GitHub, um den festgelegten Kern herunterzuladen.
 
 ## Aus dem Quellcode bauen
@@ -128,7 +128,7 @@ pnpm check
 dsh plugin --profile web add .
 ```
 
-In DSH 0.2.2-rc.5 durchgängig geprüft, einschließlich Ablehnen, Zulassen, Rückgängigmachen und endgültigem Löschen sowie der Installation aus npm. Die Freigabe hängt weiterhin von der einmaligen `allowed-once`-Erlaubnis des Hosts ab, die in 0.2.2-rc.5 unverändert ist.
+Geprüft gegen die Werkzeug- und Freigabeverträge von DSH `0.3.0-rc.4` (`dsh-tools`, `dsh-user-approval`, `dsh-app-boot`, `cordis` `4.2.1`, `schemastery` `3.20.1`) und die `hello`-Antwort von `pare-0.4.2-win-x64.exe`. Der interaktive Freigabeablauf (Ablehnen, Zulassen, Rückgängigmachen, endgültiges Löschen) wurde zuvor auf DSH `0.2.2-rc.5` (`@drag0nm/pare-dsh@0.3.3`) durchgängig getestet; `0.3.0-rc.4` stützt sich weiterhin auf die einmalige `allowed-once`-Erlaubnis des Hosts.
 
 ## Lizenz
 

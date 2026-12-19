@@ -8,8 +8,8 @@
 
 <p align="center">
   <img alt="npm" src="https://img.shields.io/npm/v/@drag0nm/pare-dsh?style=flat-square&color=3a3a3a&labelColor=1b1b1b">
-  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.2.2--rc.5-3a3a3a?style=flat-square&labelColor=1b1b1b">
-  <img alt="Pare core" src="https://img.shields.io/badge/Pare%20core-0.4.0-3a3a3a?style=flat-square&labelColor=1b1b1b">
+  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.3.0--rc.4-3a3a3a?style=flat-square&labelColor=1b1b1b">
+  <img alt="Pare core" src="https://img.shields.io/badge/Pare%20core-0.4.2-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3a3a3a?style=flat-square&labelColor=1b1b1b">
 </p>
@@ -29,7 +29,7 @@ Laisser un agent de terminal exécuter des commandes shell arbitraires pour lib�
 - **Approbation `allowed-once` à usage unique.** `pare_execute`, `pare_undo`, `pare_purge` et `pare_read_sensitive` s'arrêtent tous à l'invite d'approbation de DSH et échouent en mode sécurisé en cas de refus, d'annulation ou d'expiration.
 - **Plans de nettoyage infalsifiables.** Les invites d'approbation sont générées à partir du plan enregistré par le plugin — jamais à partir de la description libre du modèle — et les identifiants de nettoyage expirent au bout de 30 minutes et ne s'exécutent qu'une fois.
 - **Quarantaine réversible.** Les fichiers nettoyés vont dans une quarantaine sur le même volume au lieu d'être supprimés définitivement, et peuvent être restaurés lot par lot via `pare_undo`.
-- **Vérification du cœur épinglé.** Télécharge et vérifie automatiquement par SHA-256 le cœur `pare-0.4.0` épinglé (`pare-0.4.0-win-x64.exe`) pour chaque utilisateur, en revérifiant le hachage avant chaque lancement.
+- **Vérification du cœur épinglé.** Télécharge et vérifie automatiquement par SHA-256 le cœur `pare-0.4.2` épinglé (`pare-0.4.2-win-x64.exe`) pour chaque utilisateur, en revérifiant le hachage avant chaque lancement.
 
 ## Installation
 
@@ -69,9 +69,9 @@ Le plugin n'offre aucune commande shell brute. L'outil bash intégré à DSH a s
 
 Le plugin écoute `tools/pre-execute` de DSH et répond `{kind: 'ask'}` pour `pare_execute`, `pare_undo`, `pare_purge` et `pare_read_sensitive`. DSH vous interroge via son propre service d'approbation. Seul un `allowed-once` à usage unique laisse passer l'appel ; si vous refusez, annulez, ou si personne n'est disponible pour répondre, l'appel est refusé (échec sécurisé). Chaque question est consignée dans le journal d'audit de la session.
 
-- L'invite d'approbation de `pare_execute` est construite à partir du plan enregistré par le plugin et liste les chemins et les commandes de modèle exacts. Elle ne reprend pas la description du modèle d'IA.
-- Les identifiants de nettoyage inconnus, expirés ou antérieurs à une nouvelle analyse sont refusés sans poser de question. Un identifiant de nettoyage ne peut être exécuté qu'une seule fois.
-- Annuler un appel en cours arrête le processus du cœur ; l'appel suivant en démarre un nouveau, et `pare_scan` doit être relancé.
+- L'invite d'approbation de `pare_execute` est construite à partir du plan enregistré par le plugin et liste les chemins exacts, les exigences de privilèges administrateur et les commandes de modèle. Elle ne reprend pas la description du modèle d'IA.
+- Les identifiants de nettoyage inconnus, expirés (y compris à la limite exacte d'expiration) ou antérieurs à une nouvelle analyse sont refusés sans poser de question. Un identifiant de nettoyage ne peut être exécuté qu'une seule fois.
+- Annuler un appel en cours arrête le processus du cœur ; l'appel suivant en démarre un nouveau, et `pare_scan` doit être relancé. Une sortie anormale du cœur (JSON invalide) ou un résumé de stderr est signalé immédiatement comme une erreur, au lieu d'attendre silencieusement le délai d'expiration.
 
 Le cœur applique ses propres vérifications, indépendamment de l'hôte :
 
@@ -101,23 +101,23 @@ dsh web
 
 ### Le cœur épinglé
 
-L'entrée `pareCore` de `package.json` épingle le cœur utilisé par cette version du plugin : la version 0.4.0, l'URL de téléchargement (l'élément `pare-0.4.0-win-x64.exe` de la version `v0.4.0` de `DRAG0NM/Pare` sur GitHub) et son SHA-256, `23a09ed98b24642e80c1ee83d8a7464e6fa0df2ac1a1d6e078cd5882672001fb`.
+L'entrée `pareCore` de `package.json` épingle le cœur utilisé par cette version du plugin : la version 0.4.2, l'URL de téléchargement (l'élément `pare-0.4.2-win-x64.exe` de la version `v0.4.2` de `DRAG0NM/Pare` sur GitHub) et son SHA-256, `7405a7bdc41c72451c88afc1c336d28b65a5dcdabbdf669d54b8a0b3119df37d`.
 
 Quand ni `parePath` ni `PARE_CORE_PATH` ne sont définis :
 
-- Le plugin utilise `%LOCALAPPDATA%\Pare\core\pare-0.4.0.exe`, stocké par utilisateur en dehors du dossier du plugin, de sorte qu'une réinstallation ou une mise à jour du plugin ne le perd pas. Si le fichier est absent, il est téléchargé depuis l'URL épinglée : d'abord avec `curl.exe` de System32 (qui respecte `HTTPS_PROXY`), puis, en cas d'échec, avec `Invoke-WebRequest` de PowerShell (qui utilise le proxy système de Windows).
+- Le plugin utilise `%LOCALAPPDATA%\Pare\core\pare-0.4.2.exe`, stocké par utilisateur en dehors du dossier du plugin, de sorte qu'une réinstallation ou une mise à jour du plugin ne le perd pas. Si le fichier est absent, il est téléchargé depuis l'URL épinglée : d'abord avec `curl.exe` de System32 (qui respecte `HTTPS_PROXY`), puis, en cas d'échec, avec `Invoke-WebRequest` de PowerShell (qui utilise le proxy système de Windows).
 - Le SHA-256 est vérifié après le téléchargement. Le fichier n'est conservé que s'il correspond ; un téléchargement qui ne correspond pas est supprimé.
 - Le hachage est de nouveau vérifié à chaque démarrage et avant chaque lancement du processus du cœur. Si le fichier a été modifié, le plugin refuse de s'exécuter (il ne le remplace jamais automatiquement) et le message d'erreur indique de supprimer le fichier pour qu'il soit retéléchargé.
 - La version renvoyée par `hello` doit être égale à la version épinglée ; sinon le plugin la refuse et n'enregistre aucun outil d'enquête.
-- Sur certaines machines, `AppData\Local` est chiffré par EFS et un renommage dans le même dossier est rejeté (EXDEV), ou bien un antivirus retient brièvement le fichier. Le plugin réessaie pendant quelques secondes, puis se rabat sur une copie suivie de la suppression du fichier temporaire ; le fichier final doit passer la même vérification de hachage.
+- Sur certaines machines, `AppData\Local` est chiffré par EFS et un renommage dans le même dossier est rejeté (EXDEV), ou bien un antivirus retient brièvement le fichier. Le plugin réessaie pendant quelques secondes, puis se rabat sur une copie suivie de la suppression du fichier temporaire ; le fichier final doit passer la même vérification de hachage. Si un autre processus a déjà placé une copie vérifiée, le plugin la réutilise au lieu de l'écraser.
 
-Pour les machines hors ligne, placez le même fichier (SHA-256 identique) dans `%LOCALAPPDATA%\Pare\core\pare-0.4.0.exe`, ou définissez `parePath`.
+Pour les machines hors ligne, placez le même fichier (SHA-256 identique) dans `%LOCALAPPDATA%\Pare\core\pare-0.4.2.exe`, ou définissez `parePath`.
 
 ## Prérequis
 
 - Windows.
-- DeepSeek Harness `0.2.2-rc.5` (Cordis `4.1.0`). Harness est encore une préversion pour développeurs et ses interfaces peuvent changer de façon incompatible ; Pare-DSH épingle la version de la dépendance peer sur l'interface d'outils avec laquelle il a été vérifié, il faut donc retester avant toute mise à niveau.
-- Node.js `24.9.0` ou plus récent (exigence de DSH lui-même).
+- DeepSeek Harness `0.3.0-rc.4` (Cordis `4.2.1`, Schemastery `3.20.1`). Harness est encore une préversion pour développeurs et ses interfaces peuvent changer de façon incompatible ; Pare-DSH épingle la version de la dépendance peer sur l'interface d'outils avec laquelle il a été vérifié (`engines.dsh: ">=0.3.0-rc.4 <0.3.1-0"`), il faut donc retester avant toute mise à niveau. Pour DSH `0.2.2-rc.5`, utilisez `@drag0nm/pare-dsh@0.3.3`.
+- Node.js `^24.22.3 || >=26.13.1` (exigence de DSH lui-même).
 - Un accès à GitHub au premier démarrage, pour télécharger le cœur épinglé.
 
 ## Compiler depuis les sources
@@ -128,7 +128,7 @@ pnpm check
 dsh plugin --profile web add .
 ```
 
-Vérifié de bout en bout dans DSH 0.2.2-rc.5, y compris le refus, l'autorisation, l'annulation et la purge, ainsi que l'installation depuis npm. L'approbation dépend toujours de l'autorisation `allowed-once` unique de l'hôte, inchangée dans 0.2.2-rc.5.
+Vérifié par rapport aux contrats d'outils et d'approbation de DSH `0.3.0-rc.4` (`dsh-tools`, `dsh-user-approval`, `dsh-app-boot`, `cordis` `4.2.1`, `schemastery` `3.20.1`) et à la réponse `hello` de `pare-0.4.2-win-x64.exe`. Le parcours d'approbation interactif (refus, autorisation, annulation, purge) a été vérifié au préalable de bout en bout sur DSH `0.2.2-rc.5` (`@drag0nm/pare-dsh@0.3.3`) ; `0.3.0-rc.4` continue de s'appuyer sur l'autorisation `allowed-once` unique de l'hôte.
 
 ## Licence
 

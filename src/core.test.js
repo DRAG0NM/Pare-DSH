@@ -162,3 +162,59 @@ test('a core that exits notifies listeners once and advances the generation', as
   core.close()
   assert.equal(seen.length, 1, 'the later close does not notify again')
 })
+
+test('malformed stdout immediately rejects every pending request and kills the core', async () => {
+  const { spawn, spawned } = fakeSpawn(() => null)
+  const core = new PareCore('C:\\pare.exe', spawn)
+  const first = assert.rejects(core.request('slow', {}, { timeoutMs: 1000 }), /invalid JSON stdout.*broken/)
+  const second = assert.rejects(core.request('slow', {}, { timeoutMs: 1000 }), /invalid JSON stdout.*broken/)
+  spawned[0].child.stdout.write(`broken ${'x'.repeat(2000)}\n`)
+  assert.equal(core.pending.size, 0)
+  assert.equal(core.child, null)
+  assert.equal(spawned[0].child.exitCode, 1)
+  await Promise.all([first, second])
+  assert.equal(core.generation, 1)
+})
+
+test('core exit errors include only a bounded, sanitized stderr tail', async () => {
+  const { spawn, spawned } = fakeSpawn(() => null)
+  const core = new PareCore('C:\\pare.exe', spawn)
+  const pending = core.request('slow')
+  spawned[0].child.stderr.write(`unrelated-old-log ${'x'.repeat(2000)}\n\x1b[`)
+  spawned[0].child.stderr.write('31maccess\n')
+  spawned[0].child.stderr.write('denied\x1b[0m\n\tlocked\u0000')
+  spawned[0].child.emit('exit', 5)
+  await assert.rejects(pending, (error) => {
+    assert.match(error.message, /exit code 5.*stderr:.*access denied locked/)
+    assert.doesNotMatch(error.message, /unrelated-old-log|\[31m|\[0m|[\u0000-\u001f\u007f]/)
+    assert.ok(error.message.length < 1200)
+    return true
+  })
+})
+
+test('timeouts include stderr and a restarted core discards the old stderr', async () => {
+  const { spawn, spawned } = fakeSpawn(() => null)
+  const core = new PareCore('C:\\pare.exe', spawn)
+  const pending = core.request('slow', {}, { timeoutMs: 5 })
+  spawned[0].child.stderr.write('operation stalled')
+  await assert.rejects(pending, /timed out.*stderr: operation stalled/)
+  const restarted = core.request('slow')
+  spawned[1].child.emit('exit', 6)
+  await assert.rejects(restarted, (error) => {
+    assert.match(error.message, /exit code 6/)
+    assert.doesNotMatch(error.message, /operation stalled/)
+    return true
+  })
+})
+
+test('non-object JSON stdout replies fail cleanly instead of throwing', async () => {
+  for (const raw of ['null', '[]', '"oops"', '42']) {
+    const { spawn, spawned } = fakeSpawn(() => null)
+    const core = new PareCore('C:\\pare.exe', spawn)
+    const pending = assert.rejects(core.request('slow', {}, { timeoutMs: 1000 }), /invalid JSON stdout/)
+    spawned[0].child.stdout.write(`${raw}\n`)
+    await pending
+    assert.equal(core.child, null)
+    assert.equal(spawned[0].child.exitCode, 1)
+  }
+})

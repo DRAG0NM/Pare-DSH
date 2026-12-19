@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { PINNED, download, ensureCore } from './corefile.js'
+import { PINNED, download, ensureCore, moveIntoPlace } from './corefile.js'
 
 const content = Buffer.from('fake pare core')
 const pinned = { version: '9.9.9', url: 'https://example.invalid/pare.exe', sha256: createHash('sha256').update(content).digest('hex') }
@@ -110,4 +110,54 @@ test('the PowerShell fallback runs the absolute system path', () => {
   assert.equal(calls[0][0], path.join(root, 'System32', 'curl.exe'))
   assert.equal(calls[1][0], path.join(root, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'))
   assert.match(calls[1][1].join(' '), /Invoke-WebRequest/)
+})
+
+test('a verified destination is reused without renaming or copying over it', (t) => {
+  const dir = tempDir()
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const src = path.join(dir, 'a.download')
+  const dest = path.join(dir, 'a.exe')
+  fs.writeFileSync(src, content)
+  fs.writeFileSync(dest, content)
+  const io = { ...fs, renameSync: () => assert.fail('must reuse the destination'), copyFileSync: () => assert.fail('must not overwrite') }
+  moveIntoPlace(src, dest, io, pinned)
+  assert.equal(fs.existsSync(src), false)
+  assert.deepEqual(fs.readFileSync(dest), content)
+})
+
+test('a concurrent verified destination wins each Windows rename conflict', (t) => {
+  const dir = tempDir()
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  for (const code of ['EEXIST', 'EPERM', 'EACCES', 'EBUSY']) {
+    const src = path.join(dir, `${code}.download`)
+    const dest = path.join(dir, `${code}.exe`)
+    fs.writeFileSync(src, content)
+    let attempts = 0
+    const io = {
+      ...fs,
+      renameSync: () => {
+        attempts++
+        fs.writeFileSync(dest, content)
+        throw Object.assign(new Error('destination appeared'), { code })
+      },
+      copyFileSync: () => assert.fail('must not overwrite a verified destination'),
+    }
+    moveIntoPlace(src, dest, io, pinned)
+    assert.equal(attempts, 1)
+    assert.equal(fs.existsSync(src), false)
+    assert.deepEqual(fs.readFileSync(dest), content)
+  }
+})
+
+test('a conflicting destination with the wrong hash is not accepted as the pin', (t) => {
+  const dir = tempDir()
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const src = path.join(dir, 'a.download')
+  const dest = path.join(dir, 'a.exe')
+  fs.writeFileSync(src, content)
+  fs.writeFileSync(dest, 'tampered')
+  const io = { ...fs, renameSync: () => { throw Object.assign(new Error('exists'), { code: 'EEXIST' }) } }
+  assert.throws(() => moveIntoPlace(src, dest, io, pinned), /exists/)
+  assert.equal(fs.existsSync(src), true)
+  assert.equal(fs.readFileSync(dest, 'utf8'), 'tampered')
 })

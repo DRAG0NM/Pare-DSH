@@ -61,7 +61,8 @@ export function apply(ctx, config, deps = {}) {
       case 'pare_execute': {
         const preview = previews.get(args.id)
         if (!preview) return { kind: 'deny', reason: 'Unknown cleanup id. Call pare_prepare_cleanup first and pass the id it returns.' }
-        if (Date.parse(preview.expiresAt) < Date.now()) {
+        const expires = Date.parse(preview.expiresAt)
+        if (!Number.isFinite(expires) || expires <= Date.now()) {
           previews.delete(args.id)
           return { kind: 'deny', reason: 'This cleanup expired. Prepare it again and show the user the new list.' }
         }
@@ -160,8 +161,13 @@ export function apply(ctx, config, deps = {}) {
     async execute(args, exec) {
       const preview = await call('prepare', { quarantine: args.quarantine ?? [], actions: args.actions ?? [] }, exec, 110000)
       if (preview.runnable) {
+        const now = Date.now()
+        for (const [id, stored] of previews) {
+          const expires = Date.parse(stored.expiresAt)
+          if (!Number.isFinite(expires) || expires <= now) previews.delete(id)
+        }
         previews.set(preview.id, preview)
-        if (previews.size > 20) previews.delete(previews.keys().next().value)
+        if (previews.size > 64) previews.delete(previews.keys().next().value)
       }
       return previewText(preview)
     },
@@ -175,6 +181,9 @@ export function apply(ctx, config, deps = {}) {
     async execute(args, exec) {
       const preview = previews.get(args.id)
       if (!preview) throw new Error('Unknown cleanup id; prepare it again. A restarted or rescanned Pare core discards every earlier cleanup.')
+      if (setupError) throw new Error(`Pare core is not available: ${setupError}`)
+      if (!corePath && !deps.core) throw new Error('Pare core is not available: set parePath or PARE_CORE_PATH to the absolute path of pare.exe')
+      if (exec.signal?.aborted) throw new Error('cancelled')
       previews.delete(args.id)
       return executeText(await call('execute', { id: preview.id, digest: preview.digest }, exec))
     },
@@ -196,8 +205,9 @@ export function apply(ctx, config, deps = {}) {
     timeoutMs: config.timeoutMs + 10000,
     async execute(args, exec) {
       const result = await call('undo', { manifest: args.manifest }, exec)
-      const restored = result.items.filter((i) => i.state === 'restored').length
-      const conflicts = result.items.filter((i) => i.state === 'conflict').length
+      const items = Array.isArray(result?.items) ? result.items : []
+      const restored = items.filter((i) => i.state === 'restored').length
+      const conflicts = items.filter((i) => i.state === 'conflict').length
       return `Restored ${restored} items${conflicts ? `; ${conflicts} not restored because a file now exists at the original path` : ''}.`
     },
   })
@@ -209,7 +219,11 @@ export function apply(ctx, config, deps = {}) {
     timeoutMs: config.timeoutMs + 10000,
     async execute(args, exec) {
       const result = await call('purge', { manifest: args.manifest }, exec)
-      return `Purged ${result.purged} items; free space grew by ${Math.max(0, result.freedBytes)} bytes.`
+      const freedBytes = result?.freedBytes
+      const measurement = Number.isFinite(freedBytes)
+        ? `free space ${freedBytes < 0 ? 'changed' : 'grew'} by ${freedBytes} bytes`
+        : 'free-space measurement is unavailable'
+      return `Purged ${result?.purged ?? 'an unknown number of'} items; ${measurement}.`
     },
   })
 }

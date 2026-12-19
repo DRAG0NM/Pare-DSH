@@ -57,6 +57,7 @@ export function previewText(p) {
   if (refused.length) {
     lines.push(`Refused by Pare's checks — ${refused.length} items:`)
     for (const i of refused.slice(0, MAX_LISTED)) lines.push(`  ✗ ${i.path}: ${i.reason}`)
+    if (refused.length > MAX_LISTED) lines.push(`  … and ${refused.length - MAX_LISTED} more`)
   }
   for (const a of p.actions) {
     if (a.error) lines.push(`Template ${a.template} refused: ${a.error}`)
@@ -116,8 +117,8 @@ export function executeReason(p) {
     }
   }
   for (const a of p.actions.filter((x) => !x.error)) {
-    en.push(`Run (cannot be undone): ${a.steps.join(' && ')}`)
-    zh.push(`运行（无法撤回）：${a.steps.join(' && ')}`)
+    en.push(`Run (cannot be undone)${a.needsAdmin ? ' [needs administrator]' : ''}: ${a.steps.join(' && ')}`)
+    zh.push(`运行（无法撤回）${a.needsAdmin ? ' [需要管理员权限]' : ''}：${a.steps.join(' && ')}`)
   }
   return bilingual(en.join('\n'), zh.join('\n'))
 }
@@ -131,5 +132,5 @@ export function purgeReason(manifest) {
 }
 
 export function sensitiveReason(path, why) {
-  return bilingual(`The AI wants to read a sensitive file: ${path}${why ? ` (${why})` : ''}. Its content will be sent to the model provider.`, `AI 想读取敏感文件：${path}${why ? `（${why}）` : ''}。内容会发送给模型服务商。`)
+  return bilingual(`The AI wants to read a sensitive file: ${path}${why ? ` (AI-stated reason: ${why})` : ''}. Its content will be sent to the model provider.`, `AI 想读取敏感文件：${path}${why ? `（AI 提供的理由：${why}）` : ''}。内容会发送给模型服务商。`)
 }

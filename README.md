@@ -8,7 +8,7 @@
 
 <p align="center">
   <img alt="npm" src="https://img.shields.io/npm/v/@drag0nm/pare-dsh?style=flat-square&color=3a3a3a&labelColor=1b1b1b">
-  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.3.0--rc.4-3a3a3a?style=flat-square&labelColor=1b1b1b">
+  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.4.0--rc.2-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="Pare core" src="https://img.shields.io/badge/Pare%20core-0.4.2-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3a3a3a?style=flat-square&labelColor=1b1b1b">
@@ -116,7 +116,7 @@ For offline machines, place the same file (matching SHA-256) at `%LOCALAPPDATA%\
 ## Requirements
 
 - Windows.
-- DeepSeek Harness `0.3.0-rc.4` (Cordis `4.2.1`, Schemastery `3.20.1`). Harness is still a developer preview and its interfaces may change incompatibly; Pare-DSH pins the peer version to the tool interface it was verified against (`engines.dsh: ">=0.3.0-rc.4 <0.3.1-0"`), so re-test before upgrading. For DSH `0.2.2-rc.5`, use `@drag0nm/pare-dsh@0.3.3`.
+- DeepSeek Harness `0.4.0-rc.2` (Cordis `4.3.0`, Schemastery `3.21.0`) or `0.3.0-rc.4` (Cordis `4.2.1`, Schemastery `3.20.1`). Harness is still a developer preview and its interfaces may change incompatibly; Pare-DSH pins the peer version to the tool interfaces it was verified against (`engines.dsh: ">=0.3.0-rc.4 <0.3.1-0 || 0.4.0-rc.2"`), so re-test before upgrading. For DSH `0.2.2-rc.5`, use `@drag0nm/pare-dsh@0.3.3`.
 - Node.js `^24.22.3 || >=26.13.1` (DSH's own requirement).
 - Access to GitHub on first start, to download the pinned core.
 
@@ -128,7 +128,7 @@ pnpm check
 dsh plugin --profile web add .
 ```
 
-Verified against DSH `0.3.0-rc.4` (`dsh-tools`, `dsh-user-approval`, `dsh-app-boot`, `cordis` `4.2.1`, `schemastery` `3.20.1`) tool/approval contracts and the pinned `pare-0.4.2-win-x64.exe` `hello` response. End-to-end interactive approval (reject, allow, undo, purge) was previously verified on DSH `0.2.2-rc.5` (with `@drag0nm/pare-dsh@0.3.3`); approval continues to rely on the host's one-shot `allowed-once` grant, unchanged in `0.3.0-rc.4`.
+Verified against DSH `0.4.0-rc.2` (`dsh-tools`, `dsh-user-approval`, `cordis` `4.3.0`, `schemastery` `3.21.0`, with `0.3.0-rc.4` compatibility retained) tool/approval contracts and the pinned `pare-0.4.2-win-x64.exe` `hello` response across all 18 registered tools. End-to-end interactive approval (reject, allow, undo, purge) was previously verified on DSH `0.2.2-rc.5` (with `@drag0nm/pare-dsh@0.3.3`); approval continues to rely on the host's one-shot `allowed-once` grant, unchanged in `0.4.0-rc.2`.
 
 ## License
 

@@ -1,6 +1,6 @@
 # Pare-DSH 开发计划
 
-> 阶段 0 已核实官方 DSH 工具插件接口；插件 v0.2.0 已改用常驻 `pare serve`（协议 `pare.serve/1`），实现只读调查和带审批的写工具（阶段 1、4）。当前适配目标为 DSH `0.3.0-rc.4`（Cordis `4.2.1`、Schemastery `3.20.1`、核心 `v0.4.2`、插件 `v0.4.0`），见阶段 7。
+> 阶段 0 已核实官方 DSH 工具插件接口；插件 v0.2.0 已改用常驻 `pare serve`（协议 `pare.serve/1`），实现只读调查和带审批的写工具（阶段 1、4）。当前适配目标为 DSH `0.4.0-rc.2`（Cordis `4.3.0`、Schemastery `3.21.0`、核心 `v0.4.2`、插件 `v0.5.0`，同时保留 `0.3.0-rc.4` 兼容），见阶段 8。
 
 ## 阶段 0：宿主和接口核验（已完成）
 
@@ -68,3 +68,9 @@
   - `corefile.moveIntoPlace` 并发目标已存在且哈希一致时直接复用，不覆盖合法文件。
   - `format.js` 补拒绝项截断计数、管理员权限标记与 AI 提供理由标注；`pare_undo`/`pare_purge` 加返回形状与负值校验。
 - 后续可选（需改 Pare 核心或较大范围）：`serve.go` 单行最大长度限制与 `crypto/rand.Read` 错误检查、`purge` 空间测量状态字段、`corefile` 跨进程锁与下载进度、`isConcurrencySafe` 只读工具评估。
+
+## 阶段 8：适配 DSH 0.4.0-rc.2（插件 v0.5.0）
+
+- 宿主与依赖适配：`engines.dsh` 保持 `">=0.3.0-rc.4 <0.3.1-0 || 0.4.0-rc.2"`（同时兼容 `0.3.0-rc.4` 与 `0.4.0-rc.2`，排除 `0.4.1-alpha.1`），`peerDependencies` 为 `@deepseek-ai/cordis ~4.2.1 || ~4.3.0` 与 `@deepseek-ai/dsh-tools 0.3.0-rc.4 || 0.4.0-rc.2`，`dependencies["@deepseek-ai/schemastery"]` 设为 `~3.20.1 || ~3.21.0`（lockfile 升至 `3.21.0`），`devDependencies` 全面升级到 `@deepseek-ai/dsh-*@0.4.0-rc.2` 与 `@deepseek-ai/cordis@4.3.0`。
+- 审批边界加固（合入社区 PR #2）：`pare_execute` 在审批放行后、请求核心前再次检查 `expiresAt <= Date.now()`，防止预览在审批弹窗打开期间过期后仍触达核心。
+- 运行时集成核验：基于真实 `@deepseek-ai/cordis@4.3.0`、`@deepseek-ai/dsh-tools@0.4.0-rc.2`、`@deepseek-ai/schemastery@3.21.0` 与 `pare-0.4.2-win-x64.exe` 的 `hello` 响应完成全部 18 个工具的注册、审批拒绝/过期/取消与 `ctx.effect` 卸载冒烟。

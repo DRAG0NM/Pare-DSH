@@ -1,12 +1,12 @@
 # Pare-DSH 设计稿
 
-> 状态：只读调查与带审批的写工具已实现（插件 v0.4.0，核心 v0.4.2，协议 `pare.serve/1`，DSH `0.3.0-rc.4` / Cordis `4.2.1` / Schemastery `3.20.1`）。固定核心分发（下载加 SHA-256 校验）已实现，Pare v0.4.2 已发布。插件元数据（`locale/en.json`、`locale/zh.json` 含 `meta.detail: "README.zh-CN.md"`、`icon.svg`）经 DSH `readPluginMeta` / `readBundleDetail` 读取；插件作用域卸载时通过 `ctx.effect` 关闭核心子进程。
+> 状态：只读调查与带审批的写工具已实现（插件 v0.5.0，核心 v0.4.2，协议 `pare.serve/1`，DSH `0.4.0-rc.2` / Cordis `4.3.0` / Schemastery `3.21.0`，并保留 DSH `0.3.0-rc.4` / Cordis `4.2.1` / Schemastery `3.20.1` 兼容）。固定核心分发（下载加 SHA-256 校验）已实现，Pare v0.4.2 已发布。插件元数据（`locale/en.json`、`locale/zh.json` 含 `meta.detail: "README.zh-CN.md"`、`icon.svg`）经 DSH `readPluginMeta` / `readBundleDetail` 读取；插件作用域卸载时通过 `ctx.effect` 关闭核心子进程。
 
 ## 1. 目标
 
 Pare-DSH 将 Pare Core 的本地扫描与计划能力封装为 Agent 工具，使 Agent 能读取占用摘要、生成供用户审阅的计划，并解释计划证据。插件不负责识别垃圾文件，不维护第二份规则库，也不直接访问目标文件系统。
 
-插件通过 DSH 官方 Cordis 插件接口（`inject: ['tools']`、`@deepseek-ai/dsh-tools` 与 `tools/pre-execute` 审批钩子）接入宿主，已完成 DSH `0.3.0-rc.4`（Cordis `4.2.1`、Schemastery `3.20.1`、插件 `v0.4.0`）的契约与运行时冒烟核验（交互式审批闭环此前已在 DSH `0.2.2-rc.5` 实测确认）；核心二进制则通过首次启动下载加 SHA-256 校验的方式分发（不随包附带 sidecar）。
+插件通过 DSH 官方 Cordis 插件接口（`inject: ['tools']`、`@deepseek-ai/dsh-tools` 与 `tools/pre-execute` 审批钩子）接入宿主，已完成 DSH `0.4.0-rc.2`（Cordis `4.3.0`、Schemastery `3.21.0`、插件 `v0.5.0`，同时保留 `0.3.0-rc.4` 兼容）的契约与运行时冒烟核验（交互式审批闭环此前已在 DSH `0.2.2-rc.5` 实测确认）；核心二进制则通过首次启动下载加 SHA-256 校验的方式分发（不随包附带 sidecar）。
 
 ## 2. 系统边界
 
@@ -73,7 +73,7 @@ Pare Core (separate repository and release)
 - 本地预览缓存上限为 64 项，写入前先淘汰已过期项，与核心 `v0.4.2` 保持一致。
 - `undo`、`purge` 的提示只包含批次清单路径；清单是否在 Pare 隔离区内由核心 `CheckManifestPath` 检查。
 
-“失败即关闭”和审计日志由 DSH 的审批服务提供，插件代码里没有重复实现，行为以 DSH `0.3.0-rc.4` 为准；一次性 `allowed-once` 的语义自 0.2.1-rc.2 起未变，已在 `0.3.0-rc.4` 源码与类型契约中核实（交互式放行与拒绝路径此前已在 0.2.2-rc.5 + Cordis 4.1.0 冒烟测试中确认）。
+“失败即关闭”和审计日志由 DSH 的审批服务提供，插件代码里没有重复实现，行为以 DSH `0.4.0-rc.2` / `0.3.0-rc.4` 为准；一次性 `allowed-once` 的语义自 0.2.1-rc.2 起未变，已在 `0.4.0-rc.2` 源码与类型契约中核实（交互式放行与拒绝路径此前已在 0.2.2-rc.5 + Cordis 4.1.0 冒烟测试中确认）。
 
 ### 核心保证（已实现，与宿主审批独立）
 
@@ -104,4 +104,4 @@ Pare Core (separate repository and release)
 - 扫描/计划工具在没有管理员权限和无网络环境下能按 Pare 能力工作。
 - 版本不匹配、摘要错误、超时、取消、非法 JSON 和部分扫描均显示为失败或不完整。
 - 扫描范围及路径暴露情况在工具说明和响应中可见。
-- 写工具每次调用都经过宿主的一次性审批；未知 id、已用 id、精确到期边界、被拒绝、被取消和无人可答均不执行。该项由单元测试（模拟宿主）覆盖，真实 DSH `0.3.0-rc.4` 契约与 Cordis `4.2.1` 生命周期已核验；交互式审批放行/拒绝/撤销/永久删除此前已在 DSH `0.2.2-rc.5` 上实测通过。
+- 写工具每次调用都经过宿主的一次性审批；未知 id、已用 id、精确到期边界、被拒绝、被取消和无人可答均不执行。该项由单元测试与真实 Cordis `4.3.0` / `dsh-tools` `0.4.0-rc.2` 集成测试覆盖，真实 DSH `0.4.0-rc.2` 契约与 `0.3.0-rc.4` 兼容性已核验；交互式审批放行/拒绝/撤销/永久删除此前已在 DSH `0.2.2-rc.5` 上实测通过。

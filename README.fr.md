@@ -8,7 +8,7 @@
 
 <p align="center">
   <img alt="npm" src="https://img.shields.io/npm/v/@drag0nm/pare-dsh?style=flat-square&color=3a3a3a&labelColor=1b1b1b">
-  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.3.0--rc.4-3a3a3a?style=flat-square&labelColor=1b1b1b">
+  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.4.0--rc.2-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="Pare core" src="https://img.shields.io/badge/Pare%20core-0.4.2-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3a3a3a?style=flat-square&labelColor=1b1b1b">
@@ -116,7 +116,7 @@ Pour les machines hors ligne, placez le même fichier (SHA-256 identique) dans `
 ## Prérequis
 
 - Windows.
-- DeepSeek Harness `0.3.0-rc.4` (Cordis `4.2.1`, Schemastery `3.20.1`). Harness est encore une préversion pour développeurs et ses interfaces peuvent changer de façon incompatible ; Pare-DSH épingle la version de la dépendance peer sur l'interface d'outils avec laquelle il a été vérifié (`engines.dsh: ">=0.3.0-rc.4 <0.3.1-0"`), il faut donc retester avant toute mise à niveau. Pour DSH `0.2.2-rc.5`, utilisez `@drag0nm/pare-dsh@0.3.3`.
+- DeepSeek Harness `0.4.0-rc.2` (Cordis `4.3.0`, Schemastery `3.21.0`) ou `0.3.0-rc.4` (Cordis `4.2.1`, Schemastery `3.20.1`). Harness est encore une préversion pour développeurs et ses interfaces peuvent changer de façon incompatible ; Pare-DSH épingle la version de la dépendance peer sur les interfaces d'outils avec lesquelles il a été vérifié (`engines.dsh: ">=0.3.0-rc.4 <0.3.1-0 || 0.4.0-rc.2"`), il faut donc retester avant toute mise à niveau. Pour DSH `0.2.2-rc.5`, utilisez `@drag0nm/pare-dsh@0.3.3`.
 - Node.js `^24.22.3 || >=26.13.1` (exigence de DSH lui-même).
 - Un accès à GitHub au premier démarrage, pour télécharger le cœur épinglé.
 
@@ -128,7 +128,7 @@ pnpm check
 dsh plugin --profile web add .
 ```
 
-Vérifié par rapport aux contrats d'outils et d'approbation de DSH `0.3.0-rc.4` (`dsh-tools`, `dsh-user-approval`, `dsh-app-boot`, `cordis` `4.2.1`, `schemastery` `3.20.1`) et à la réponse `hello` de `pare-0.4.2-win-x64.exe`. Le parcours d'approbation interactif (refus, autorisation, annulation, purge) a été vérifié au préalable de bout en bout sur DSH `0.2.2-rc.5` (`@drag0nm/pare-dsh@0.3.3`) ; `0.3.0-rc.4` continue de s'appuyer sur l'autorisation `allowed-once` unique de l'hôte.
+Vérifié par rapport aux contrats d'outils et d'approbation de DSH `0.4.0-rc.2` (`dsh-tools`, `dsh-user-approval`, `cordis` `4.3.0`, `schemastery` `3.21.0`, tout en conservant la compatibilité `0.3.0-rc.4`) et à la réponse `hello` de `pare-0.4.2-win-x64.exe` sur l'ensemble des 18 outils enregistrés. Le parcours d'approbation interactif (refus, autorisation, annulation, purge) a été vérifié au préalable de bout en bout sur DSH `0.2.2-rc.5` (`@drag0nm/pare-dsh@0.3.3`) ; `0.4.0-rc.2` continue de s'appuyer sur l'autorisation `allowed-once` unique de l'hôte.
 
 ## Licence
 

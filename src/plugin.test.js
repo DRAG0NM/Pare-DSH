@@ -1,7 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { GATED, apply, name } from './plugin.js'
+import { Context } from '@deepseek-ai/cordis'
+import { ToolsService } from '@deepseek-ai/dsh-tools'
+import { NativeToolRegistry } from '@deepseek-ai/dsh-tools/pipeline'
+
+import { Config, GATED, apply, name } from './plugin.js'
 
 function host(core) {
   const registered = new Map()
@@ -257,4 +261,103 @@ test('purge reports negative changes and unavailable measurements honestly', asy
   assert.match(await purge(), /grew by 0 bytes/)
   freedBytes = 1024
   assert.match(await purge(), /grew by 1024 bytes/)
+})
+
+test('integrates with real Cordis 4.3.0, dsh-tools 0.4.0-rc.2, and schemastery 3.21.0 across all 18 tools', async (t) => {
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+
+  const ctx = new Context()
+  ctx.provide('systemPrompt', { tools: () => () => {} })
+
+  let approvalOutcome = 'rejected'
+  const approvalRequests = []
+  ctx.provide('approval', {
+    request: async (req) => {
+      approvalRequests.push(req)
+      return typeof approvalOutcome === 'function' ? await approvalOutcome(req) : approvalOutcome
+    },
+  })
+
+  await ctx.plugin(ToolsService)
+  ctx.tools.setRoot(new NativeToolRegistry('pare-test'))
+
+  const coreTools = [
+    { name: 'scan_overview', description: 'Overview', parameters: { type: 'object', properties: {} } },
+    { name: 'list_dir', description: 'List dir', parameters: { type: 'object', properties: { path: { type: 'string' }, limit: { type: 'integer' } }, required: ['path'] } },
+    { name: 'find_large_files', description: 'Large files', parameters: { type: 'object', properties: { path: { type: 'string' }, min_mb: { type: 'number' }, limit: { type: 'integer' } }, required: ['path'] } },
+    { name: 'same_size_files', description: 'Duplicate sizes', parameters: { type: 'object', properties: { path: { type: 'string' }, min_mb: { type: 'number' }, min_count: { type: 'integer' } }, required: ['path'] } },
+    { name: 'breakdown', description: 'Breakdown', parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] } },
+    { name: 'file_head', description: 'File head', parameters: { type: 'object', properties: { path: { type: 'string' }, bytes: { type: 'integer' } }, required: ['path'] } },
+    { name: 'read_text', description: 'Read text', parameters: { type: 'object', properties: { path: { type: 'string' }, max_kb: { type: 'integer' } }, required: ['path'] } },
+    { name: 'path_info', description: 'Path info', parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] } },
+    { name: 'installed_programs', description: 'Installed programs', parameters: { type: 'object', properties: { filter: { type: 'string' } } } },
+    { name: 'running_processes', description: 'Running processes', parameters: { type: 'object', properties: { filter: { type: 'string' } } } },
+    { name: 'run_diagnostic', description: 'Run diagnostic', parameters: { type: 'object', properties: { name: { type: 'string' }, distro: { type: 'string' }, path: { type: 'string' } }, required: ['name'] } },
+  ]
+
+  let closed = 0
+  const calls = []
+  const core = {
+    request: async (method, params) => {
+      calls.push(method)
+      if (method === 'scan') return { root: params.root, complete: true, seconds: 0.1, files: 1, directories: 1, allocationBytes: 1024, uniqueBytes: 1024, coverageGaps: 0 }
+      if (method === 'prepare') return { ...preview, expiresAt: new Date(now + 60000).toISOString() }
+      if (method === 'execute') return { quarantined: 1, quarantinedBytes: 4096, skipped: [], actions: [], manifest: 'C:\\q\\b\\manifest.json' }
+      if (method === 'tool') return `ok:${params.name}`
+      return {}
+    },
+    close: () => { closed += 1 },
+  }
+
+  const fiber = await ctx.plugin({
+    name,
+    inject: ['tools'],
+    Config,
+    apply: (pluginCtx, config) => apply(pluginCtx, config, { core, info: { tools: coreTools, templates: [] } }),
+  }, { parePath: 'C:\\pare.exe' })
+
+  assert.equal(ctx.tools.getAll().length, 18)
+
+  const agent = { id: 'agent-1' }
+  const run = async (toolName, args, signal = new AbortController().signal) => {
+    const batch = await ctx.tools.execute({
+      agent,
+      signal,
+      calls: [{ id: `c-${toolName}`, name: toolName, arguments: JSON.stringify(args) }],
+    })
+    return batch.results[0].result
+  }
+
+  const listResult = await run('pare_list_dir', { path: 'C:\\' })
+  assert.equal(listResult.isError, false)
+  assert.equal(listResult.value, 'ok:list_dir')
+  assert.equal(approvalRequests.length, 0)
+
+  await run('pare_prepare_cleanup', { quarantine: ['C:\\cache'] })
+  approvalOutcome = 'rejected'
+  const denied = await run('pare_execute', { id: preview.id })
+  assert.equal(denied.isError, true)
+  assert.equal(denied.error.info?.code, 'APPROVAL_REJECTED')
+  assert.equal(calls.includes('execute'), false)
+  assert.match(approvalRequests[0].displayReason.zh, /C:\\cache/)
+
+  approvalOutcome = async () => {
+    now += 60000
+    return 'allowed-once'
+  }
+  const expired = await run('pare_execute', { id: preview.id })
+  assert.equal(expired.isError, true)
+  assert.match(expired.error.message, /expired/)
+  assert.equal(calls.includes('execute'), false)
+
+  const ac = new AbortController()
+  ac.abort()
+  const aborted = await run('pare_scan', { root: 'C:\\' }, ac.signal)
+  assert.equal(aborted.isError, true)
+  assert.equal(aborted.error.info?.code, 'ABORTED_BEFORE_DISPATCH')
+
+  assert.equal(closed, 0)
+  await fiber.dispose()
+  assert.equal(closed, 1)
 })

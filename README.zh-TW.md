@@ -8,7 +8,7 @@
 
 <p align="center">
   <img alt="npm" src="https://img.shields.io/npm/v/@drag0nm/pare-dsh?style=flat-square&color=3a3a3a&labelColor=1b1b1b">
-  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.3.0--rc.4-3a3a3a?style=flat-square&labelColor=1b1b1b">
+  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.4.0--rc.2-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="Pare core" src="https://img.shields.io/badge/Pare%20core-0.4.2-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3a3a3a?style=flat-square&labelColor=1b1b1b">
@@ -116,7 +116,7 @@ dsh web
 ## 系統需求
 
 - Windows。
-- DeepSeek Harness `0.3.0-rc.4`（Cordis `4.2.1`、Schemastery `3.20.1`）。Harness 目前仍是 developer preview，介面可能出現不相容的變動；Pare-DSH 將 peer 版本固定在已驗證的工具介面上（`engines.dsh: ">=0.3.0-rc.4 <0.3.1-0"`），升級前需先重新測試。若仍使用 DSH `0.2.2-rc.5`，請安裝 `@drag0nm/pare-dsh@0.3.3`。
+- DeepSeek Harness `0.4.0-rc.2`（Cordis `4.3.0`、Schemastery `3.21.0`）或 `0.3.0-rc.4`（Cordis `4.2.1`、Schemastery `3.20.1`）。Harness 目前仍是 developer preview，介面可能出現不相容的變動；Pare-DSH 將 peer 版本固定在已驗證的工具介面上（`engines.dsh: ">=0.3.0-rc.4 <0.3.1-0 || 0.4.0-rc.2"`），升級前需先重新測試。若仍使用 DSH `0.2.2-rc.5`，請安裝 `@drag0nm/pare-dsh@0.3.3`。
 - Node.js `^24.22.3 || >=26.13.1`（DSH 本身的需求）。
 - 首次啟動時需要能連線到 GitHub，以下載固定版本的核心。
 
@@ -128,7 +128,7 @@ pnpm check
 dsh plugin --profile web add .
 ```
 
-已對照 DSH `0.3.0-rc.4`（`dsh-tools`、`dsh-user-approval`、`dsh-app-boot`、`cordis` `4.2.1`、`schemastery` `3.20.1`）的工具與核准契約及 `pare-0.4.2-win-x64.exe` 的 `hello` 回應完成驗證；端到端互動式核准流程（拒絕、允許、復原、永久刪除）此前已於 DSH `0.2.2-rc.5`（`@drag0nm/pare-dsh@0.3.3`）上實測通過，`0.3.0-rc.4` 繼續沿用宿主的一次性 `allowed-once` 授權語意。
+已對照 DSH `0.4.0-rc.2`（`dsh-tools`、`dsh-user-approval`、`cordis` `4.3.0`、`schemastery` `3.21.0`，同時保留 `0.3.0-rc.4` 相容性）的工具與核准契約及 `pare-0.4.2-win-x64.exe` 的 `hello` 回應完成全部 18 個工具的註冊與生命週期驗證；端到端互動式核准流程（拒絕、允許、復原、永久刪除）此前已於 DSH `0.2.2-rc.5`（`@drag0nm/pare-dsh@0.3.3`）上實測通過，`0.4.0-rc.2` 繼續沿用宿主的一次性 `allowed-once` 授權語意。
 
 ## 授權
 

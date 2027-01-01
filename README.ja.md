@@ -8,7 +8,7 @@
 
 <p align="center">
   <img alt="npm" src="https://img.shields.io/npm/v/@drag0nm/pare-dsh?style=flat-square&color=3a3a3a&labelColor=1b1b1b">
-  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.3.0--rc.4-3a3a3a?style=flat-square&labelColor=1b1b1b">
+  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.4.0--rc.2-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="Pare core" src="https://img.shields.io/badge/Pare%20core-0.4.2-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3a3a3a?style=flat-square&labelColor=1b1b1b">
@@ -116,7 +116,7 @@ dsh web
 ## 動作要件
 
 - Windows。
-- DeepSeek Harness `0.3.0-rc.4`（Cordis `4.2.1`、Schemastery `3.20.1`）。Harness は現在も developer preview で、インターフェースが非互換に変わる可能性があります。Pare-DSH は peer バージョンを検証済みのツールインターフェースに固定しているため（`engines.dsh: ">=0.3.0-rc.4 <0.3.1-0"`）、アップグレード前に再テストしてください。DSH `0.2.2-rc.5` を引き続き使う場合は、`@drag0nm/pare-dsh@0.3.3` をインストールしてください。
+- DeepSeek Harness `0.4.0-rc.2`（Cordis `4.3.0`、Schemastery `3.21.0`）または `0.3.0-rc.4`（Cordis `4.2.1`、Schemastery `3.20.1`）。Harness は現在も developer preview で、インターフェースが非互換に変わる可能性があります。Pare-DSH は peer バージョンを検証済みのツールインターフェースに固定しているため（`engines.dsh: ">=0.3.0-rc.4 <0.3.1-0 || 0.4.0-rc.2"`）、アップグレード前に再テストしてください。DSH `0.2.2-rc.5` を引き続き使う場合は、`@drag0nm/pare-dsh@0.3.3` をインストールしてください。
 - Node.js `^24.22.3 || >=26.13.1`（DSH 自体の要件）。
 - 初回起動時に、固定バージョンのコアをダウンロードするため GitHub へアクセスできること。
 
@@ -128,7 +128,7 @@ pnpm check
 dsh plugin --profile web add .
 ```
 
-DSH `0.3.0-rc.4`（`dsh-tools`、`dsh-user-approval`、`dsh-app-boot`、`cordis` `4.2.1`、`schemastery` `3.20.1`）のツールと承認の契約、および `pare-0.4.2-win-x64.exe` の `hello` 応答について検証済みです。インタラクティブな承認フロー（拒否、許可、元に戻す、完全削除）は、以前に DSH `0.2.2-rc.5`（`@drag0nm/pare-dsh@0.3.3`）で実測して通過しており、`0.3.0-rc.4` では引き続きホストの 1 回限りの `allowed-once` 承認の意味論を踏襲しています。
+DSH `0.4.0-rc.2`（`dsh-tools`、`dsh-user-approval`、`cordis` `4.3.0`、`schemastery` `3.21.0`、`0.3.0-rc.4` との互換性も維持）のツールと承認の契約、および `pare-0.4.2-win-x64.exe` の `hello` 応答について全 18 ツールの登録とライフサイクルを検証済みです。インタラクティブな承認フロー（拒否、許可、元に戻す、完全削除）は、以前に DSH `0.2.2-rc.5`（`@drag0nm/pare-dsh@0.3.3`）で実測して通過しており、`0.4.0-rc.2` では引き続きホストの 1 回限りの `allowed-once` 承認の意味論を踏襲しています。
 
 ## ライセンス
 

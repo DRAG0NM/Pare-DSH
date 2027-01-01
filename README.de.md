@@ -8,7 +8,7 @@
 
 <p align="center">
   <img alt="npm" src="https://img.shields.io/npm/v/@drag0nm/pare-dsh?style=flat-square&color=3a3a3a&labelColor=1b1b1b">
-  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.3.0--rc.4-3a3a3a?style=flat-square&labelColor=1b1b1b">
+  <img alt="DeepSeek Harness" src="https://img.shields.io/badge/DeepSeek%20Harness-0.4.0--rc.2-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="Pare core" src="https://img.shields.io/badge/Pare%20core-0.4.2-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-3a3a3a?style=flat-square&labelColor=1b1b1b">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3a3a3a?style=flat-square&labelColor=1b1b1b">
@@ -116,7 +116,7 @@ Auf Rechnern ohne Netzverbindung legen Sie dieselbe Datei (mit übereinstimmende
 ## Voraussetzungen
 
 - Windows.
-- DeepSeek Harness `0.3.0-rc.4` (Cordis `4.2.1`, Schemastery `3.20.1`). Harness ist noch eine Entwicklervorschau, und seine Schnittstellen können sich inkompatibel ändern; Pare-DSH legt die Peer-Version auf die Werkzeugschnittstelle fest, gegen die es geprüft wurde (`engines.dsh: ">=0.3.0-rc.4 <0.3.1-0"`). Testen Sie daher vor einem Upgrade erneut. Für DSH `0.2.2-rc.5` verwenden Sie `@drag0nm/pare-dsh@0.3.3`.
+- DeepSeek Harness `0.4.0-rc.2` (Cordis `4.3.0`, Schemastery `3.21.0`) oder `0.3.0-rc.4` (Cordis `4.2.1`, Schemastery `3.20.1`). Harness ist noch eine Entwicklervorschau, und seine Schnittstellen können sich inkompatibel ändern; Pare-DSH legt die Peer-Version auf die Werkzeugschnittstellen fest, gegen die es geprüft wurde (`engines.dsh: ">=0.3.0-rc.4 <0.3.1-0 || 0.4.0-rc.2"`). Testen Sie daher vor einem Upgrade erneut. Für DSH `0.2.2-rc.5` verwenden Sie `@drag0nm/pare-dsh@0.3.3`.
 - Node.js `^24.22.3 || >=26.13.1` (Anforderung von DSH selbst).
 - Beim ersten Start Zugriff auf GitHub, um den festgelegten Kern herunterzuladen.
 
@@ -128,7 +128,7 @@ pnpm check
 dsh plugin --profile web add .
 ```
 
-Geprüft gegen die Werkzeug- und Freigabeverträge von DSH `0.3.0-rc.4` (`dsh-tools`, `dsh-user-approval`, `dsh-app-boot`, `cordis` `4.2.1`, `schemastery` `3.20.1`) und die `hello`-Antwort von `pare-0.4.2-win-x64.exe`. Der interaktive Freigabeablauf (Ablehnen, Zulassen, Rückgängigmachen, endgültiges Löschen) wurde zuvor auf DSH `0.2.2-rc.5` (`@drag0nm/pare-dsh@0.3.3`) durchgängig getestet; `0.3.0-rc.4` stützt sich weiterhin auf die einmalige `allowed-once`-Erlaubnis des Hosts.
+Geprüft gegen die Werkzeug- und Freigabeverträge von DSH `0.4.0-rc.2` (`dsh-tools`, `dsh-user-approval`, `cordis` `4.3.0`, `schemastery` `3.21.0`, unter Beibehaltung der `0.3.0-rc.4`-Kompatibilität) und die `hello`-Antwort von `pare-0.4.2-win-x64.exe` über alle 18 registrierten Werkzeuge. Der interaktive Freigabeablauf (Ablehnen, Zulassen, Rückgängigmachen, endgültiges Löschen) wurde zuvor auf DSH `0.2.2-rc.5` (`@drag0nm/pare-dsh@0.3.3`) durchgängig getestet; `0.4.0-rc.2` stützt sich weiterhin auf die einmalige `allowed-once`-Erlaubnis des Hosts.
 
 ## Lizenz
 

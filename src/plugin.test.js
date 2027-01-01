@@ -189,6 +189,26 @@ test('approval denies and removes previews at the expiry boundary or with invali
   }
 })
 
+test('a preview expiring while the approval prompt is open never reaches the core', async (t) => {
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  const calls = []
+  const { registered, exec, ask } = host({
+    request: async (method) => {
+      calls.push(method)
+      if (method === 'execute') return { skipped: [], actions: [] }
+      return { ...preview, expiresAt: new Date(now + 1000).toISOString() }
+    },
+  })
+  await registered.get('pare_prepare_cleanup').execute({}, exec)
+  const args = { id: preview.id }
+  assert.equal((await ask('pare_execute', args)).kind, 'ask')
+  now += 1000
+  await assert.rejects(registered.get('pare_execute').execute(args, exec), /expired/)
+  assert.deepEqual(calls, ['prepare'])
+  assert.equal((await ask('pare_execute', args)).kind, 'deny')
+})
+
 test('prepared cleanups retain 64 previews and remove expired entries before eviction', async (t) => {
   let now = Date.now()
   t.mock.method(Date, 'now', () => now)

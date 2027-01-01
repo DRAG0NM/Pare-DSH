@@ -184,7 +184,12 @@ export function apply(ctx, config, deps = {}) {
       if (setupError) throw new Error(`Pare core is not available: ${setupError}`)
       if (!corePath && !deps.core) throw new Error('Pare core is not available: set parePath or PARE_CORE_PATH to the absolute path of pare.exe')
       if (exec.signal?.aborted) throw new Error('cancelled')
+      // Approval can remain open past the preview's expiry.
+      const expires = Date.parse(preview.expiresAt)
       previews.delete(args.id)
+      if (!Number.isFinite(expires) || expires <= Date.now()) {
+        throw new Error('This cleanup expired. Prepare it again and show the user the new list.')
+      }
       return executeText(await call('execute', { id: preview.id, digest: preview.digest }, exec))
     },
   })
